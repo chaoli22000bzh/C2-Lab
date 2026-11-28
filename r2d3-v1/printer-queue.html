@@ -15,6 +15,9 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 button{border:0;border-radius:7px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;padding:9px 12px}
 button.secondary{background:var(--soft);color:var(--fg);border:1px solid var(--line)}
+button{transition:background-color .12s ease,box-shadow .12s ease,transform .08s ease,filter .12s ease}
+button:not(:disabled):hover{filter:brightness(1.12);box-shadow:0 2px 7px rgba(0,0,0,.18)}
+button:not(:disabled):active{transform:translateY(1px) scale(.98);filter:brightness(.88);box-shadow:inset 0 1px 3px rgba(0,0,0,.22)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:2px solid #3b9be0;outline-offset:2px}
 .info{border-radius:8px;background:var(--soft);border:1px solid var(--line);padding:11px;margin-top:9px;overflow-wrap:anywhere}
@@ -24,7 +27,7 @@ table{border-collapse:collapse;width:100%;margin-top:10px}th,td{text-align:left;
 .scroll{overflow-x:auto}
 small{color:var(--muted)}[hidden]{display:none!important}
 </style></head><body>
-<header><h1>Imprimante réseau : TCP 9100 <small style="color:#dce7f2">V1.5</small></h1><p>File d'attente pédagogique, sans pilote ni impression physique</p></header>
+<header><h1>Imprimante réseau : TCP 9100 <small style="color:#dce7f2">V1.6</small></h1><p>File d'attente pédagogique, sans pilote ni impression physique</p></header>
 <main>
 <section><h2>Réseau de test</h2>
 <div class="info">PC-01 : 192.168.10.10/24 → câble RJ45 → IMP-ETH-01 : 192.168.10.20/24<br>Service d'impression RAW : TCP 9100</div>
@@ -34,7 +37,7 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <button class="secondary" id="offline">Mettre l'imprimante hors service</button>
 <button class="secondary" id="subnet">Modifier le réseau du PC</button>
 </div>
-<p id="network-status"></p></section>
+<p id="network-status"></p><p id="network-message" class="message" role="status" aria-live="polite"></p></section>
 <section><h2>Envoyer un travail d'impression</h2>
 <form id="send" class="fields">
 <label class="document">Document<input name="document" value="rapport.pdf" required maxlength="120"></label>
@@ -46,6 +49,7 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <div class="actions"><button id="next" class="secondary">Traiter l'étape suivante</button><button id="restore" class="secondary">Tester sauvegarde / restauration</button></div>
 <div class="info" id="queue-status" role="status"></div>
 <p id="queue-message" class="message" role="status" aria-live="polite"></p>
+<p id="restore-message" class="message" role="status" aria-live="polite"></p>
 <div class="scroll"><table><thead><tr><th>Travail</th><th>Document</th><th>Pages</th><th>État</th><th>Action</th></tr></thead><tbody id="jobs"><tr><td colspan="5">Aucun travail reçu.</td></tr></tbody></table></div>
 <p><small>Un envoi impossible ne crée pas de travail. Un travail accepté est placé « En attente », puis passe « En cours » et enfin « Imprimé ». Lors d'une panne, les travaux « En attente » restent dans la file ; seul un travail « En cours » passe à « Erreur ». Après remise en service, la file peut reprendre.</small></p>
 </section>
@@ -71,6 +75,8 @@ let spool=createPrintServiceV1({registry,printerAssetId:ids.printer});
 const $=id=>document.getElementById(id);
 function msg(message,good){$("message").textContent=message;$("message").className="message "+(good?"good":"bad");}
 function queueMsg(message,good){$("queue-message").textContent=message;$("queue-message").className="message "+(good?"good":"bad");}
+function restoreMsg(message,good){$("restore-message").textContent=message;$("restore-message").className="message "+(good?"good":"bad");}
+function networkMsg(message,good){$("network-message").textContent=message;$("network-message").className="message "+(good?"good":"bad");}
 function connected(){return registry.getCable(ids.cable).ends.every(x=>x!==null);}
 function render(){
  const linked=connected(),enabled=spool.getStatus().enabled,online=registry.getAsset(ids.printer).status==="En service";
@@ -88,7 +94,7 @@ function render(){
   const statusLabel={en_attente:"En attente",en_cours:"En cours",imprime:"Imprimé",erreur:"Erreur"}[job.status]??job.status;
   for(const value of [job.id,job.document,String(job.pages),statusLabel]){const td=document.createElement("td");td.textContent=value;if(value===statusLabel)td.className="tag";tr.append(td);}
   const td=document.createElement("td");
-  if(job.status==="erreur"){const btn=document.createElement("button");btn.className="secondary";btn.textContent="Relancer";btn.onclick=()=>{const r=spool.retry(job.id);msg(r.success?"Travail replacé en attente.":r.message,r.success);render();};td.append(btn);}
+  if(job.status==="erreur"){const btn=document.createElement("button");btn.className="secondary";btn.textContent="Relancer";btn.onclick=()=>{const r=spool.retry(job.id);queueMsg(r.success?"Travail replacé en attente.":r.message,r.success);render();};td.append(btn);}
   else td.textContent=job.error??"";
   tr.append(td);body.append(tr);
  }
@@ -99,7 +105,7 @@ $("offline").onclick=()=>{
  const online=registry.getAsset(ids.printer).status==="En service";
  registry.updateAsset(ids.printer,{status:online?"Hors service":"En service"});
  const result=spool.syncPrinterState();
- msg(online?(result.job?"Travail "+result.job.id+" en erreur : imprimante hors service.":"Imprimante hors service : les travaux en attente sont conservés."):"Imprimante de nouveau en service : la file peut reprendre.",!online);
+ networkMsg(online?(result.job?"Travail "+result.job.id+" en erreur : imprimante hors service.":"Imprimante hors service : les travaux en attente sont conservés."):"Imprimante de nouveau en service : la file peut reprendre.",!online);
  queueMsg("",true);
  render();
 };
@@ -114,6 +120,6 @@ $("next").onclick=()=>{
  }
  render();
 };
-$("restore").onclick=()=>{try{const oldRegistry=registry.exportState(),oldSpool=spool.exportState();const newRegistry=restoreAssetRegistry(oldRegistry);const newSpool=createPrintServiceV1({registry:newRegistry,printerAssetId:ids.printer,saved:oldSpool});if(JSON.stringify(oldRegistry)!==JSON.stringify(newRegistry.exportState())||JSON.stringify(oldSpool)!==JSON.stringify(newSpool.exportState()))throw Error("Données différentes");registry=newRegistry;spool=newSpool;msg("Sauvegarde et restauration conformes.",true);render();}catch(e){msg("Restauration échouée : "+e.message,false);}};
+$("restore").onclick=()=>{try{const oldRegistry=registry.exportState(),oldSpool=spool.exportState();const newRegistry=restoreAssetRegistry(oldRegistry);const newSpool=createPrintServiceV1({registry:newRegistry,printerAssetId:ids.printer,saved:oldSpool});if(JSON.stringify(oldRegistry)!==JSON.stringify(newRegistry.exportState())||JSON.stringify(oldSpool)!==JSON.stringify(newSpool.exportState()))throw Error("Données différentes");registry=newRegistry;spool=newSpool;restoreMsg("Sauvegarde et restauration conformes.",true);render();}catch(e){restoreMsg("Restauration échouée : "+e.message,false);}};
 render();
 </script></body></html>
