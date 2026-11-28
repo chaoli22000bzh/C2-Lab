@@ -27,7 +27,7 @@ table{border-collapse:collapse;width:100%;margin-top:10px}th,td{text-align:left;
 .scroll{overflow-x:auto}
 small{color:var(--muted)}[hidden]{display:none!important}
 </style></head><body>
-<header><h1>Imprimante réseau : TCP 9100 <small style="color:#dce7f2">V1.7</small></h1><p>File d'attente pédagogique, sans pilote ni impression physique</p></header>
+<header><h1>Imprimante réseau : TCP 9100 <small style="color:#dce7f2">V1.8</small></h1><p>File d'attente pédagogique, sans pilote ni impression physique</p></header>
 <main>
 <section><h2>Réseau de test</h2>
 <div class="info">PC-01 : 192.168.10.10/24 → câble RJ45 → IMP-ETH-01 : 192.168.10.20/24<br>Service d'impression RAW : TCP 9100</div>
@@ -52,6 +52,8 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <form id="send" class="fields">
 <label class="document">Document<input name="document" value="rapport.pdf" required maxlength="120"></label>
 <label class="tiny">Pages<input name="pages" type="number" min="1" max="9999" step="1" value="3" required></label>
+<label style="display:flex;align-items:center;gap:6px"><input id="secure" type="checkbox" style="width:auto;min-height:auto"> Impression sécurisée</label>
+<label class="tiny" id="pin-label" hidden>PIN (4 chiffres)<input id="pin" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" placeholder="0427"></label>
 <button type="submit">Envoyer au port 9100</button>
 </form>
 <p id="message" class="message" role="status"></p></section>
@@ -59,14 +61,15 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <div class="actions"><button id="next" class="secondary">Traiter l'étape suivante</button><button id="restore" class="secondary">Tester sauvegarde / restauration</button></div>
 <div class="info" id="queue-status" role="status"></div>
 <p id="queue-message" class="message" role="status" aria-live="polite"></p>
+<p id="pin-message" class="message" role="status" aria-live="polite"></p>
 <p id="restore-message" class="message" role="status" aria-live="polite"></p>
 <div class="scroll"><table><thead><tr><th>Travail</th><th>Document</th><th>Pages</th><th>État</th><th>Action</th></tr></thead><tbody id="jobs"><tr><td colspan="5">Aucun travail reçu.</td></tr></tbody></table></div>
-<p><small>Un envoi impossible ne crée pas de travail. Un travail accepté est placé « En attente », puis passe « En cours » et enfin « Imprimé ». Lors d'une panne, les travaux « En attente » restent dans la file ; seul un travail « En cours » passe à « Erreur ». Après remise en service, la file peut reprendre.</small></p>
+<p><small>Un travail protégé attend son code PIN sans bloquer les autres. Après libération, il rejoint la fin de la file prête à imprimer. Un envoi impossible ne crée pas de travail. Un travail accepté est placé « En attente », puis passe « En cours » et enfin « Imprimé ». Lors d'une panne, les travaux « En attente » restent dans la file ; seul un travail « En cours » passe à « Erreur ». Après remise en service, la file peut reprendre.</small></p>
 </section>
 </main>
 <script type="module">
-import {createAssetRegistry,restoreAssetRegistry,installMonochromePrinterProfile} from "./asset-profiles.js?printer-queue-v1=17";
-import {createPrintServiceV1} from "./print-service-v1.js?printer-queue-v1=17";
+import {createAssetRegistry,restoreAssetRegistry,installMonochromePrinterProfile} from "./asset-profiles.js?printer-queue-v1=18";
+import {createPrintServiceV1} from "./print-service-v1.js?printer-queue-v1=18";
 let registry=createAssetRegistry();
 const printerProfile=installMonochromePrinterProfile(registry).profile;
 const pcProfile=registry.createProfile("PC Ethernet de recette").profile;
@@ -85,6 +88,7 @@ let spool=createPrintServiceV1({registry,printerAssetId:ids.printer});
 const $=id=>document.getElementById(id);
 function msg(message,good){$("message").textContent=message;$("message").className="message "+(good?"good":"bad");}
 function queueMsg(message,good){$("queue-message").textContent=message;$("queue-message").className="message "+(good?"good":"bad");}
+function pinMsg(message,good){$("pin-message").textContent=message;$("pin-message").className="message "+(good?"good":"bad");}
 function restoreMsg(message,good){$("restore-message").textContent=message;$("restore-message").className="message "+(good?"good":"bad");}
 function networkMsg(message,good){$("network-message").textContent=message;$("network-message").className="message "+(good?"good":"bad");}
 function supplyLabel(level){return level===0?"À remplacer":level<=10?"Niveau faible":"Normal";}
@@ -105,10 +109,14 @@ function render(){
  if(!jobs.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Aucun travail reçu.";tr.append(td);body.append(tr);}
  for(const job of jobs){
   const tr=document.createElement("tr");
-  const statusLabel={en_attente:"En attente",en_cours:"En cours",imprime:"Imprimé",erreur:"Erreur"}[job.status]??job.status;
+  const statusLabel=job.security?.released===false?"En attente du PIN":({en_attente:"En attente",en_cours:"En cours",imprime:"Imprimé",erreur:"Erreur"}[job.status]??job.status);
   for(const value of [job.id,job.document,String(job.pages),statusLabel]){const td=document.createElement("td");td.textContent=value;if(value===statusLabel)td.className="tag";tr.append(td);}
   const td=document.createElement("td");
-  if(job.status==="erreur"){const btn=document.createElement("button");btn.className="secondary";btn.textContent="Relancer";btn.onclick=()=>{const r=spool.retry(job.id);queueMsg(r.success?"Travail replacé en attente.":r.message,r.success);render();};td.append(btn);}
+  if(job.security?.released===false){
+   const label=document.createElement("label");label.textContent="PIN ";label.style.display="inline-flex";label.style.alignItems="center";label.style.gap="6px";
+   const entry=document.createElement("input");entry.type="text";entry.inputMode="numeric";entry.maxLength=4;entry.autocomplete="off";entry.placeholder="4 chiffres";entry.style.width="110px";entry.setAttribute("aria-label","PIN du travail "+job.id);label.append(entry);
+   const btn=document.createElement("button");btn.className="secondary";btn.textContent="Libérer";btn.onclick=()=>{const r=spool.release(job.id,entry.value);pinMsg(r.success?"Travail "+job.id+" libéré : ajouté en fin de file.":r.message,r.success);render();};td.append(label,btn);
+  }else if(job.status==="erreur"){const btn=document.createElement("button");btn.className="secondary";btn.textContent="Relancer";btn.onclick=()=>{const r=spool.retry(job.id);queueMsg(r.success?"Travail replacé en attente.":r.message,r.success);render();};td.append(btn);}
   else td.textContent=job.error??"";
   tr.append(td);body.append(tr);
  }
@@ -125,11 +133,18 @@ $("offline").onclick=()=>{
 };
 $("subnet").onclick=()=>{const current=registry.getAsset(ids.pc).interfaceIpv4[ids.pcPort].address;ipv4(ids.pc,ids.pcPort,current==="192.168.10.10"?"192.168.20.10":"192.168.10.10");render();};
 $("consumables-form").onsubmit=e=>{e.preventDefault();const toner=Number($("toner").value),drum=Number($("drum").value);const r=registry.setAssetPrinterConsumables(ids.printer,{toner,drum});$("consumables-message").textContent=r.success?"Niveaux enregistrés.":r.message;$("consumables-message").className="message "+(r.success?"good":"bad");if(r.success)queueMsg("",true);render();};
-$("send").onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),r=spool.submit({sourceAssetId:ids.pc,document:String(d.get("document")),pages:Number(d.get("pages"))});msg(r.success?"Travail "+r.job.id+" reçu et placé en attente.":r.message,r.success);render();};
+$("secure").onchange=()=>{$("pin-label").hidden=!$("secure").checked;$("pin").required=$("secure").checked;if(!$("secure").checked)$("pin").value="";};
+$("send").onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),secure=$("secure").checked;
+ const r=spool.submit({sourceAssetId:ids.pc,document:String(d.get("document")),pages:Number(d.get("pages")),secure,...(secure?{pin:$("pin").value}:{})});
+ msg(r.success?("Travail "+r.job.id+(secure?" reçu et protégé par PIN.":" reçu et placé en attente.")):r.message,r.success);
+ if(r.success){$("secure").checked=false;$("pin-label").hidden=true;$("pin").required=false;$("pin").value="";}
+ render();};
 $("next").onclick=()=>{
  const r=spool.advance();
  if(r.code==="queue_paused"){
   queueMsg("Traitement impossible : la file d'attente est suspendue. Les documents sont conservés.",false);
+ }else if(r.code==="pin_required"){
+  queueMsg(r.message,false);
  }else if(r.code==="consumable_empty"){
   queueMsg(r.message,false);
  }else{
