@@ -27,7 +27,7 @@ table{border-collapse:collapse;width:100%;margin-top:10px}th,td{text-align:left;
 .scroll{overflow-x:auto}
 small{color:var(--muted)}[hidden]{display:none!important}
 </style></head><body>
-<header><h1>Imprimante réseau : TCP 9100 <small style="color:#dce7f2">V1.6</small></h1><p>File d'attente pédagogique, sans pilote ni impression physique</p></header>
+<header><h1>Imprimante réseau : TCP 9100 <small style="color:#dce7f2">V1.7</small></h1><p>File d'attente pédagogique, sans pilote ni impression physique</p></header>
 <main>
 <section><h2>Réseau de test</h2>
 <div class="info">PC-01 : 192.168.10.10/24 → câble RJ45 → IMP-ETH-01 : 192.168.10.20/24<br>Service d'impression RAW : TCP 9100</div>
@@ -38,6 +38,16 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <button class="secondary" id="subnet">Modifier le réseau du PC</button>
 </div>
 <p id="network-status"></p><p id="network-message" class="message" role="status" aria-live="polite"></p></section>
+<section><h2>Consommables de l'imprimante</h2>
+<form id="consumables-form" class="fields">
+<label class="tiny">Toner noir (%)<input id="toner" name="toner" type="number" min="0" max="100" step="1" value="100" required></label>
+<label class="tiny">Tambour (%)<input id="drum" name="drum" type="number" min="0" max="100" step="1" value="100" required></label>
+<button type="submit">Enregistrer les niveaux</button>
+</form>
+<p id="consumables-status" class="info" role="status"></p>
+<p id="consumables-message" class="message" role="status" aria-live="polite"></p>
+<p><small>11 à 100 % : normal ; 1 à 10 % : niveau faible, impression possible ; 0 % : impression suspendue. Les niveaux ne diminuent pas automatiquement.</small></p>
+</section>
 <section><h2>Envoyer un travail d'impression</h2>
 <form id="send" class="fields">
 <label class="document">Document<input name="document" value="rapport.pdf" required maxlength="120"></label>
@@ -55,8 +65,8 @@ small{color:var(--muted)}[hidden]{display:none!important}
 </section>
 </main>
 <script type="module">
-import {createAssetRegistry,restoreAssetRegistry,installMonochromePrinterProfile} from "./asset-profiles.js?printer-queue-v1=1";
-import {createPrintServiceV1} from "./print-service-v1.js?printer-queue-v1=2";
+import {createAssetRegistry,restoreAssetRegistry,installMonochromePrinterProfile} from "./asset-profiles.js?printer-queue-v1=17";
+import {createPrintServiceV1} from "./print-service-v1.js?printer-queue-v1=17";
 let registry=createAssetRegistry();
 const printerProfile=installMonochromePrinterProfile(registry).profile;
 const pcProfile=registry.createProfile("PC Ethernet de recette").profile;
@@ -77,16 +87,20 @@ function msg(message,good){$("message").textContent=message;$("message").classNa
 function queueMsg(message,good){$("queue-message").textContent=message;$("queue-message").className="message "+(good?"good":"bad");}
 function restoreMsg(message,good){$("restore-message").textContent=message;$("restore-message").className="message "+(good?"good":"bad");}
 function networkMsg(message,good){$("network-message").textContent=message;$("network-message").className="message "+(good?"good":"bad");}
+function supplyLabel(level){return level===0?"À remplacer":level<=10?"Niveau faible":"Normal";}
 function connected(){return registry.getCable(ids.cable).ends.every(x=>x!==null);}
 function render(){
  const linked=connected(),enabled=spool.getStatus().enabled,online=registry.getAsset(ids.printer).status==="En service";
  const client=registry.getAsset(ids.pc).interfaceIpv4[ids.pcPort].address;
+ const supplies=spool.getStatus().consumables;
+ $("toner").value=String(supplies.toner);$("drum").value=String(supplies.drum);
+ $("consumables-status").textContent="Toner noir : "+supplies.toner+" % ("+supplyLabel(supplies.toner)+") | Tambour : "+supplies.drum+" % ("+supplyLabel(supplies.drum)+")";
  $("wire").textContent=linked?"Débrancher le câble":"Rebrancher le câble";
  $("port").textContent=enabled?"Désactiver TCP 9100":"Activer TCP 9100";
  $("offline").textContent=online?"Mettre l'imprimante hors service":"Remettre l'imprimante en service";
  $("subnet").textContent=client.startsWith("192.168.10.")?"Passer le PC sur 192.168.20.10":"Remettre le PC sur 192.168.10.10";
  $("network-status").textContent="Câble : "+(linked?"branché":"débranché")+" | Port 9100 : "+(enabled?"actif":"inactif")+" | Imprimante : "+(online?"en service":"hors service")+" | IPv4 PC : "+client;
- $("queue-status").textContent="État de l'imprimante : "+(online?"En service":"Hors service")+" | État de la file : "+(online&&enabled?"Active":"Suspendue");
+ $("queue-status").textContent="État de l'imprimante : "+(online?"En service":"Hors service")+" | État de la file : "+(online&&enabled&&supplies.toner>0&&supplies.drum>0?"Active":"Suspendue");
  const jobs=spool.getJobs(),body=$("jobs");body.replaceChildren();
  if(!jobs.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Aucun travail reçu.";tr.append(td);body.append(tr);}
  for(const job of jobs){
@@ -110,11 +124,14 @@ $("offline").onclick=()=>{
  render();
 };
 $("subnet").onclick=()=>{const current=registry.getAsset(ids.pc).interfaceIpv4[ids.pcPort].address;ipv4(ids.pc,ids.pcPort,current==="192.168.10.10"?"192.168.20.10":"192.168.10.10");render();};
+$("consumables-form").onsubmit=e=>{e.preventDefault();const toner=Number($("toner").value),drum=Number($("drum").value);const r=registry.setAssetPrinterConsumables(ids.printer,{toner,drum});$("consumables-message").textContent=r.success?"Niveaux enregistrés.":r.message;$("consumables-message").className="message "+(r.success?"good":"bad");if(r.success)queueMsg("",true);render();};
 $("send").onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),r=spool.submit({sourceAssetId:ids.pc,document:String(d.get("document")),pages:Number(d.get("pages"))});msg(r.success?"Travail "+r.job.id+" reçu et placé en attente.":r.message,r.success);render();};
 $("next").onclick=()=>{
  const r=spool.advance();
  if(r.code==="queue_paused"){
   queueMsg("Traitement impossible : la file d'attente est suspendue. Les documents sont conservés.",false);
+ }else if(r.code==="consumable_empty"){
+  queueMsg(r.message,false);
  }else{
   queueMsg(r.success?(r.job.status==="en_cours"?"Travail en cours.":"Travail imprimé."):(r.job?"Travail en erreur : "+r.job.error:r.message),r.success);
  }
