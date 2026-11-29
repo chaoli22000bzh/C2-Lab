@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R2D3 : Scan vers ordinateur USB V1</title>
+<style>
+:root{color-scheme:light;--bg:#f0f3f7;--fg:#18344b;--panel:#fff;--line:#cbd7e3;--muted:#4e6477;--accent:#176b9f;--good:#21683c;--bad:#a23431}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288;--muted:#b9cbda;--accent:#176b9f;--good:#8ce1a5;--bad:#ffb0ad}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:#1d4261;color:#fff;padding:15px max(16px,calc((100vw - 860px)/2))}h1{font-size:20px;margin:0}header p{margin:3px 0 0;color:#d4e2f0}
+main{max-width:900px;margin:14px auto;padding:0 14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
+h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:0}.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:7px 0}.label{min-width:115px;font-weight:600}.value{min-width:80px}
+button,input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 10px}button{cursor:pointer;background:var(--panel);color:var(--fg)}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:focus-visible,input:focus-visible{outline:2px solid #398ed2;outline-offset:2px}
+input{width:min(240px,100%);background:var(--panel);color:var(--fg)}.muted{color:var(--muted)}.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.topology{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}.device{border:1px solid var(--line);border-radius:6px;padding:9px}.link{text-align:center;color:var(--muted);font-size:13px}
+ul{margin:6px 0 0;padding-left:20px}li{overflow-wrap:anywhere;margin:4px 0}#result{min-height:22px;margin-top:8px}
+@media(max-width:500px){.topology{grid-template-columns:1fr}.link{text-align:left}.label{min-width:0}.line{gap:7px}}
+</style></head><body>
+<header><h1>R2D3 : Scan vers ordinateur USB</h1><p>Banc de recette du moteur commun de numérisation</p></header>
+<main>
+<section class="panel"><h2>Équipements et raccordement</h2>
+<div class="topology">
+<div class="device"><h3>MFC-COULEUR-01</h3><div>Port USB-B</div><div id="mfc-state"></div><div id="scanner-state"></div></div>
+<div class="link" id="link-state"></div>
+<div class="device"><h3>PC-01</h3><div>Port USB-A</div><div id="pc-state"></div></div>
+</div>
+<div class="line"><button type="button" id="cable"></button><button type="button" id="pc-power"></button><button type="button" id="mfc-power"></button><button type="button" id="scanner-toggle"></button></div>
+</section>
+<section class="panel"><h2>Numérisation</h2>
+<form id="scan-form" class="line"><label for="document">Document</label><input id="document" name="document" value="scan001.pdf" maxlength="120" required autocomplete="off"><button type="submit" class="primary">Numériser vers PC-01</button></form>
+<div id="result" role="status" aria-live="polite"></div>
+</section>
+<section class="panel"><h2>Documents reçus sur PC-01</h2><ul id="received"></ul><p id="received-empty" class="muted">Aucun document reçu.</p></section>
+<section class="panel"><h2>Historique des numérisations</h2><ul id="history"></ul><p id="history-empty" class="muted">Aucune tentative.</p></section>
+<section class="panel"><div class="line"><button type="button" id="save">Tester sauvegarde / restauration</button><button type="button" id="restart">Nouvelle séance</button></div><div id="save-result" role="status"></div><small class="muted">Les documents sont des références pédagogiques PDF, sans fichier réel.</small></section>
+</main>
+<script type="module">
+import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile,installDesktopProfile} from "./asset-profiles.js";
+import {createScanServiceV1} from "./scan-service-v1.js";
+const $=id=>document.getElementById(id);
+const ok=r=>{if(!r?.success)throw Error(r?.message||"Opération refusée.");return r;};
+let registry,scan,mfcId,pcId,mfcPortId,pcPortId,cableId;
+function start(){
+ registry=createAssetRegistry();
+ const mfcProfile=ok(installColorMfcProfile(registry)).profile;
+ const pcProfile=ok(installDesktopProfile(registry)).profile;
+ ok(registry.addPortGroup(mfcProfile.id,{type:"usb-b",prefix:"USB",start:1,count:1,digits:2}));
+ if(!pcProfile.portGroups.some(g=>g.type==="usb-a"))ok(registry.addPortGroup(pcProfile.id,{type:"usb-a",prefix:"USB",start:1,count:1,digits:2}));
+ const mfc=ok(registry.createAsset(mfcProfile.id,{name:"MFC-COULEUR-01"})).asset;
+ const pc=ok(registry.createAsset(pcProfile.id,{name:"PC-01"})).asset;
+ mfcId=mfc.id;pcId=pc.id;mfcPortId=mfc.ports.find(p=>p.type==="usb-b").id;pcPortId=pc.ports.find(p=>p.type==="usb-a").id;
+ cableId=ok(registry.createCable({connectors:["usb-b-plug","usb-a-plug"]})).cable.id;
+ ok(registry.connectCableEnd(cableId,0,mfcPortId));ok(registry.connectCableEnd(cableId,1,pcPortId));
+ scan=createScanServiceV1({registry,mfcAssetId:mfcId});
+ $("document").value="scan001.pdf";$("result").textContent="";$("save-result").textContent="";render();
+}
+function connected(){return registry.explorePhysicalPath(mfcPortId,pcPortId).connected===true;}
+function show(id,value,success){
+ const el=$(id);el.textContent=value;el.className=success?"good":"bad";
+}
+function list(id,emptyId,items,format){
+ const root=$(id);root.replaceChildren();
+ for(const item of items){const li=document.createElement("li");li.textContent=format(item);root.append(li);}
+ $(emptyId).hidden=items.length>0;
+}
+function render(){
+ const mfc=registry.getAsset(mfcId),pc=registry.getAsset(pcId),link=connected();
+ show("mfc-state",mfc.status,mfc.status==="En service");
+ show("pc-state",pc.status,pc.status==="En service");
+ show("scanner-state",mfc.scanner?"Scanner présent":"Scanner absent",!!mfc.scanner);
+ show("link-state",link?"USB raccordé":"USB débranché",link);
+ $("cable").textContent=link?"Débrancher le câble":"Raccorder le câble";
+ $("pc-power").textContent=pc.status==="En service"?"Mettre le PC hors service":"Mettre le PC en service";
+ $("mfc-power").textContent=mfc.status==="En service"?"Mettre le MFC hors service":"Mettre le MFC en service";
+ $("scanner-toggle").textContent=mfc.scanner?"Retirer le Scanner":"Ajouter le Scanner";
+ list("received","received-empty",scan.getReceivedDocuments(pcId),d=>d.document+" ("+d.scanId+")");
+ list("history","history-empty",scan.getAttempts().slice().reverse(),a=>a.id+" | "+a.document+" | "+(a.status==="termine"?"Terminé":"Erreur")+" | "+a.message);
+}
+function action(fn){return event=>{try{fn(event);render();}catch(e){show("result",e.message,false);}};}
+$("cable").addEventListener("click",action(()=>ok(connected()?registry.disconnectCableEnd(cableId,1):registry.connectCableEnd(cableId,1,pcPortId))));
+function toggle(id){const asset=registry.getAsset(id);ok(registry.updateAsset(id,{status:asset.status==="En service"?"Hors service":"En service"}));}
+$("pc-power").addEventListener("click",action(()=>toggle(pcId)));
+$("mfc-power").addEventListener("click",action(()=>toggle(mfcId)));
+$("scanner-toggle").addEventListener("click",action(()=>{const mfc=registry.getAsset(mfcId);ok(mfc.scanner?registry.removeAssetComponent(mfcId,"scanner",mfc.scanner.id):registry.addAssetComponent(mfcId,"scanner"));}));
+$("scan-form").addEventListener("submit",action(event=>{event.preventDefault();const r=scan.submit({document:$("document").value,destination:"pc_usb",targetAssetId:pcId});show("result",r.message,r.success);}));
+$("save").addEventListener("click",action(()=>{
+ const r=registry.exportState(),s=scan.exportState(),restoredRegistry=restoreAssetRegistry(r);
+ const restoredScan=createScanServiceV1({registry:restoredRegistry,mfcAssetId:mfcId,saved:s});
+ if(JSON.stringify(restoredRegistry.exportState())!==JSON.stringify(r)||JSON.stringify(restoredScan.exportState())!==JSON.stringify(s))throw Error("La restauration diffère de la sauvegarde.");
+ registry=restoredRegistry;scan=restoredScan;show("save-result","Sauvegarde et restauration conformes.",true);
+}));
+$("restart").addEventListener("click",action(start));
+try{start();}catch(e){show("result","Initialisation impossible : "+e.message,false);}
+</script></body></html>
