@@ -10,6 +10,12 @@ header h1{font-size:21px;margin:0}header p{color:#d4e2f0;margin:2px 0 0}
 main{max-width:955px;margin:16px auto;padding:0 15px}section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px;margin-bottom:13px}
 h2{font-size:17px;margin:0 0 10px}p{color:var(--muted)}.fields,.actions{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 label{display:grid;gap:5px;font-size:13px;font-weight:600}.document{width:210px}.tiny{width:95px}
+.toner-fields{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.toner-field{display:flex;align-items:center;gap:9px;min-width:142px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}
+.toner-swatch{display:block;flex:0 0 13px;align-self:stretch;min-height:38px;border-radius:4px;background:var(--toner-color);border:1px solid rgba(80,80,80,.22)}
+.toner-field label{width:94px;gap:4px}.toner-field input{width:76px;min-height:32px;padding:5px 9px}
+.drum-field{padding-left:14px;border-left:2px solid var(--line)}
+@media(max-width:520px){.toner-field{min-width:calc(50% - 6px);flex:1}.toner-field label{flex:1}.toner-field input{max-width:84px}.drum-field{border-left:0;padding-left:0}}
 input,select{width:100%;min-height:36px;padding:7px 12px;background:var(--input);color:var(--fg);border:1px solid var(--line);border-radius:999px;font:inherit}
 input[type=number]{appearance:textfield;-moz-appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -41,11 +47,13 @@ small{color:var(--muted)}[hidden]{display:none!important}
 <section><h2>Modèle d’imprimante</h2><label style="max-width:270px">Profil<select id="printer-model"><option value="mono">Laser monochrome V1.8</option><option value="color" selected>Laser couleur V1.9</option></select></label><p><small>Changer de modèle recrée l’imprimante et vide la file de démonstration.</small></p></section>
 <section><h2>Consommables de l'imprimante</h2>
 <form id="consumables-form" class="fields">
-<label class="tiny">Toner noir (%)<input id="toner" name="toner" type="number" min="0" max="100" step="1" value="100" required></label>
-<label class="tiny color-only">Cyan (%)<input id="cyan" name="cyan" type="number" min="0" max="100" step="1" value="100" required></label>
-<label class="tiny color-only">Magenta (%)<input id="magenta" name="magenta" type="number" min="0" max="100" step="1" value="100" required></label>
-<label class="tiny color-only">Jaune (%)<input id="yellow" name="yellow" type="number" min="0" max="100" step="1" value="100" required></label>
-<label class="tiny">Tambour (%)<input id="drum" name="drum" type="number" min="0" max="100" step="1" value="100" required></label>
+<div class="toner-fields">
+ <div class="toner-field" style="--toner-color:#222222"><span class="toner-swatch" aria-hidden="true"></span><label>Noir (%)<input id="toner" name="toner" type="number" min="0" max="100" step="1" value="100" required></label></div>
+ <div class="toner-field color-only" style="--toner-color:#00b8dc"><span class="toner-swatch" aria-hidden="true"></span><label>Cyan (%)<input id="cyan" name="cyan" type="number" min="0" max="100" step="1" value="100" required></label></div>
+ <div class="toner-field color-only" style="--toner-color:#d82a95"><span class="toner-swatch" aria-hidden="true"></span><label>Magenta (%)<input id="magenta" name="magenta" type="number" min="0" max="100" step="1" value="100" required></label></div>
+ <div class="toner-field color-only" style="--toner-color:#e7be00"><span class="toner-swatch" aria-hidden="true"></span><label>Jaune (%)<input id="yellow" name="yellow" type="number" min="0" max="100" step="1" value="100" required></label></div>
+ <div class="toner-field drum-field"><label>Tambour (%)<input id="drum" name="drum" type="number" min="0" max="100" step="1" value="100" required></label></div>
+</div>
 <button type="submit">Enregistrer les niveaux</button>
 </form>
 <p id="consumables-status" class="info" role="status"></p>
