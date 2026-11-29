@@ -98,6 +98,8 @@ const ipv4InterfaceValid=(v,ports)=>v&&typeof v==="object"&&!Array.isArray(v)&&O
    (c.gateway===null||ipv4Address(c.gateway))))&&Array.isArray(c.dns)&&c.dns.length<=2&&
  c.dns.every(ipv4Address));
 
+// Paramètres d'association enregistrés par interface cliente Wi-Fi.
+// Aucune borne ni serveur DHCP n'est créé implicitement.
 const validClientWifi=(data,ports)=>data&&typeof data==="object"&&!Array.isArray(data)&&
  Object.entries(data).every(([portId,c])=>
   ports.some(p=>p.id===portId&&p.type==="wifi")&&c&&
@@ -105,6 +107,18 @@ const validClientWifi=(data,ports)=>data&&typeof data==="object"&&!Array.isArray
   ["open","wpa2-personal","wpa3-personal","wpa2-wpa3-personal"].includes(c.security)&&
   typeof c.password==="string"&&c.password.length<=63&&
   (c.security==="open"?c.password==="":c.password===""||c.password.length>=8));
+// État des baux produit par le Core DHCP et conservé par l'actif box.
+const validBoxDhcpState=v=>v&&typeof v==="object"&&!Array.isArray(v)&&
+ Number.isSafeInteger(v.clock)&&v.clock>=0&&Array.isArray(v.clients)&&
+ new Set(v.clients.map(c=>c.assetId+"|"+c.portId)).size===v.clients.length&&
+ v.clients.every(c=>typeof c.assetId==="string"&&c.assetId.length>0&&
+ typeof c.portId==="string"&&c.portId.length>0&&
+ typeof c.mac==="string"&&/^([0-9A-F]{2}-){5}[0-9A-F]{2}$/i.test(c.mac)&&
+ ipv4InterfaceValid({[c.portId]:{mode:"dhcp",status:"connected",address:c.address,
+  prefix:c.prefix,gateway:c.gateway,dns:c.dns}},[{id:c.portId,type:"wifi"}])&&
+ c.lease&&typeof c.lease.serverId==="string"&&
+ typeof c.lease.poolId==="string"&&Number.isSafeInteger(c.lease.start)&&
+ Number.isSafeInteger(c.lease.expires)&&c.lease.expires>c.lease.start);
 const physicalPortConnector={"ethernet-rj45":"rj45-female","ethernet-fibre":"lc-socket","usb-a":"usb-a-socket","usb-b":"usb-b-socket","usb-c":"usb-c-socket","hdmi":"hdmi-socket","vga":"vga-female","dvi":"dvi-female","displayport":"displayport-socket","mini-displayport":"mini-displayport-socket","db9":"db9-male"};
 
 const portTypes={
@@ -336,7 +350,7 @@ function validIntegratedScreen(v){
   (v.tactile===null||typeof v.tactile==="boolean")&&
   (v.typeDalle===""||integratedScreenTypes.includes(v.typeDalle));
 }
-/* Composant caméra descriptif : usage ordinateur uniquement dans ce lot. */
+/* Le module caméra est partagé par conception, mais seul l'ordinateur l'utilise dans ce lot. */
 const cameraResolutions=["720p","1080p","2K","4K","Autre"];
 function cameraComponentData(raw={}){
  return {id:"camera-1",resolution:trim(raw.resolution),
@@ -482,6 +496,8 @@ export function createAssetRegistry(saved){
        !a.boxConfig.ports||a.ports.length!==10||!validBoxLan(a,a.boxConfig.lan)||!validBoxWifi(a,a.boxConfig.wifi))
       throw Error("Structure composite de box invalide");
    }else if(a.boxConfig!==undefined)throw Error("Configuration de box sans capacité");
+   if(a.boxConfig?.dhcpState!==undefined&&!validBoxDhcpState(a.boxConfig.dhcpState))
+    throw Error("Baux DHCP persistés de la box invalides");
 
     if(a.networkCapabilities.includes("wifi-ap")&&a.wifiConfig===undefined)a.wifiConfig=wifiDefault(a);
     if(a.networkCapabilities.includes("wifi-ap")&&!validWifiConfig(a,a.wifiConfig))throw Error("Configuration de borne Wi-Fi invalide");
@@ -1138,6 +1154,12 @@ export function createAssetRegistry(saved){
    a.boxConfig.mode=mode;s.revision++;
    return result(true,"box_mode_updated","Mode de fonctionnement enregistré.",{mode});
   }
+  function setBoxDhcpState(id,dhcpState){
+   const a=getA(id);if(!a?.boxConfig)return result(false,"box_missing","Box introuvable.");
+   if(!validBoxDhcpState(dhcpState))return result(false,"invalid_dhcp_state","État DHCP invalide.");
+   a.boxConfig.dhcpState=clone(dhcpState);s.revision++;
+   return result(true,"box_dhcp_state_updated","Baux DHCP sauvegardés.");
+  }
   function setBoxLanConfig(id,lan){
   const a=getA(id);if(!a?.boxConfig)return result(false,"box_missing","Box introuvable.");
   if(!validBoxLan(a,lan))return result(false,"invalid_box_lan","Réseau LAN ou DHCP de la box invalide.");
@@ -1484,7 +1506,7 @@ export function createAssetRegistry(saved){
   for(const key of common)if(info[key]!==undefined)a[key]=key==="reservable"?!!info[key]:trim(info[key]);
   s.revision++;return result(true,"asset_updated","Matériel modifié.");
  }
- return {createPlace,moveAssetToPlace,listPlaces:()=>clone(s.places),getPlace:id=>clone(s.places.find(p=>p.id===id)||null),createProfile,duplicateProfile,renameProfile,setProfileProcessorInventory,setProfileNetCam,addAssetComponent,updateAssetComponent,removeAssetComponent,addAssetProcessor,updateAssetProcessor,removeAssetProcessor,setProfileNetworkCapability,setProfilePoe,addField,editField,removeField,moveField,addPortGroup,removePortGroup,addExtension,removeExtension,createWallOutlet,createPanel,movePanelToPlace,removePanel,createCable,connectCableEnd,disconnectCableEnd,updateCableConnectors,deleteCable,listCablePoints,explorePhysicalPath,createAsset,createBoxComposite,setBoxMode,setBoxLanConfig,setBoxWanConfig,setBoxPatRules,getBoxWanEffective:id=>{const a=getA(id);return a?.boxConfig?effectiveBoxWan(a.boxConfig):null;},getBoxWanRuntime:id=>{const a=getA(id);if(!a?.boxConfig)return null;const config=effectiveBoxWan(a.boxConfig);return {mode:a.boxConfig.mode,owner:a.boxConfig.mode==="bridge"?"lan1-client":"box",boxOwnsAddress:a.boxConfig.mode!=="bridge",config};},setBoxWifiConfig,setAssetWifiConfig,setAssetRouterConfig,setAssetDhcpServerConfig,setAssetManagementConfig,setAssetVlanConfig,updateAssetVlanDefinition,removeAssetVlanDefinition,setAssetRoutingConfig,setAssetIpHelperConfig,removeAsset,setAssetField,listAssetNetworkInterfaces,setAssetClientWifi,setAssetInterfaceIpv4,setAssetPrinterConsumables,updateAsset,
+ return {createPlace,moveAssetToPlace,listPlaces:()=>clone(s.places),getPlace:id=>clone(s.places.find(p=>p.id===id)||null),createProfile,duplicateProfile,renameProfile,setProfileProcessorInventory,setProfileNetCam,addAssetComponent,updateAssetComponent,removeAssetComponent,addAssetProcessor,updateAssetProcessor,removeAssetProcessor,setProfileNetworkCapability,setProfilePoe,addField,editField,removeField,moveField,addPortGroup,removePortGroup,addExtension,removeExtension,createWallOutlet,createPanel,movePanelToPlace,removePanel,createCable,connectCableEnd,disconnectCableEnd,updateCableConnectors,deleteCable,listCablePoints,explorePhysicalPath,createAsset,createBoxComposite,setBoxMode,setBoxLanConfig,setBoxDhcpState,setBoxWanConfig,setBoxPatRules,getBoxWanEffective:id=>{const a=getA(id);return a?.boxConfig?effectiveBoxWan(a.boxConfig):null;},getBoxWanRuntime:id=>{const a=getA(id);if(!a?.boxConfig)return null;const config=effectiveBoxWan(a.boxConfig);return {mode:a.boxConfig.mode,owner:a.boxConfig.mode==="bridge"?"lan1-client":"box",boxOwnsAddress:a.boxConfig.mode!=="bridge",config};},setBoxWifiConfig,setAssetWifiConfig,setAssetRouterConfig,setAssetDhcpServerConfig,setAssetManagementConfig,setAssetVlanConfig,updateAssetVlanDefinition,removeAssetVlanDefinition,setAssetRoutingConfig,setAssetIpHelperConfig,removeAsset,setAssetField,listAssetNetworkInterfaces,setAssetClientWifi,setAssetInterfaceIpv4,setAssetPrinterConsumables,updateAsset,
  listWallOutlets:()=>clone(s.wallOutlets),listPanels:()=>clone(s.panels),getPanel:id=>clone(s.panels.find(p=>p.id===id)||null),listCables:()=>clone(s.cables.filter(c=>!c.internalBoxId)),getCable:id=>clone(s.cables.find(x=>x.id===id&&!x.internalBoxId)||null),cableConnectors:()=>[...cableConnectors],listProfiles:()=>clone(s.profiles),listAssets:()=>clone(s.assets),getProfile:id=>clone(getP(id)||null),getAsset:id=>clone(getA(id)||null),exportState:()=>clone(s)};
 }
 
@@ -1611,6 +1633,7 @@ export function installDesktopProfile(registry){
  return {success:true,code:"created",profile:registry.getProfile(created.profile.id)};
 }
 
+/* NetCam : la caméra est obligatoire, les propriétés réseau restent dans les ports communs. */
 export const netCamFieldDefinitions=[
  {key:"usage_netcam",label:"Installation",type:"select",options:["Intérieur","Extérieur","Mixte"]},
  {key:"vision_nocturne",label:"Vision nocturne",type:"boolean"},
@@ -1632,7 +1655,8 @@ export function installNetCamProfile(registry){
  }
  return {success:true,code:"created",profile:registry.getProfile(profileId)};
 }
-/* Profil descriptif Scanner autonome : fonctions réseau et destinations dans des lots futurs. */
+/* Premier socle Scanner V1 : profil descriptif autonome, sans moteur de numérisation.
+   Les cinq destinations restent un chantier fonctionnel distinct. */
 export const scannerFieldDefinitions=[
  {key:"scanner_type",label:"Type",type:"select",options:["À plat","Défilement","Mixte"]},
  {key:"scanner_adf_capacite",label:"ADF",type:"number",unit:"feuilles"},
