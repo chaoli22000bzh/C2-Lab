@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R2D3 : photocopieur multifonction couleur V1</title>
+<link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
+<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.0.0">
+<style>
+:root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+header.site{background:#1d4261;color:#fff;padding:15px max(16px,calc((100vw - 1000px)/2))}
+header.site h1{font-size:21px;margin:0}header.site p{margin:4px 0 0;color:#d4e2f0}
+main{max-width:1030px;margin:16px auto;padding:0 15px}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px;margin-bottom:11px;display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.controls button{cursor:pointer;border-radius:7px;padding:8px 11px;background:#176b9f;border:0;color:#fff;font:inherit}
+.controls small{color:var(--fg);font-size:12px}
+#save-result{font-weight:600}
+</style></head><body>
+<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1</h1>
+<p>Un actif réseau, deux fonctions : impression partagée et composant Scanner</p></header>
+<main>
+<div class="controls"><button type="button" id="save-restore">Tester sauvegarde / restauration</button>
+<button type="button" id="restart">Nouvelle séance</button>
+<small>Le laboratoire ne produit aucun fichier numérisé ni photocopie.</small>
+<span id="save-result" role="status" aria-live="polite"></span></div>
+<div id="mfc-ui"></div>
+</main>
+<script type="module">
+import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile} from "./asset-profiles.js?v=mfc-1";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.0.1";
+let registry,mfcId,pcId,ui;
+function mount(savedQueue){
+ if(ui)ui.destroy();
+ ui=mountMfcAdmin({root:document.getElementById("mfc-ui"),registry,mfcAssetId:mfcId,sourceAssetId:pcId,savedQueue});
+}
+function start(){
+ registry=createAssetRegistry();
+ const profile=installColorMfcProfile(registry).profile;
+ const p=registry.createProfile("PC de recette MFC").profile;
+ registry.addPortGroup(p.id,{type:"ethernet-rj45",prefix:"LAN",start:1,count:1,digits:2});
+ const mfc=registry.createAsset(profile.id,{name:"MFC-COULEUR-01"}).asset;
+ const pc=registry.createAsset(p.id,{name:"PC-01"}).asset;
+ mfcId=mfc.id;pcId=pc.id;
+ const cable=registry.createCable().cable;
+ registry.connectCableEnd(cable.id,0,pc.ports[0].id);
+ registry.connectCableEnd(cable.id,1,mfc.ports[0].id);
+ for(const [asset,address] of [[pc,"192.168.10.10"],[mfc,"192.168.10.20"]])
+  registry.setAssetInterfaceIpv4(asset.id,asset.ports[0].id,{mode:"static",status:"connected",address,prefix:24,gateway:null,dns:[]});
+ mount();
+ document.getElementById("save-result").textContent="Nouvelle séance prête.";
+}
+document.getElementById("save-restore").addEventListener("click",()=>{
+ try{
+  const savedRegistry=registry.exportState(),savedQueue=ui.exportQueue();
+  const restored=restoreAssetRegistry(savedRegistry);
+  if(JSON.stringify(restored.exportState())!==JSON.stringify(savedRegistry))
+   throw Error("Le registre restauré diffère de l'original.");
+  registry=restored;
+  mount(savedQueue);
+  if(JSON.stringify(ui.exportQueue())!==JSON.stringify(savedQueue))
+   throw Error("La file restaurée diffère de l'original.");
+  document.getElementById("save-result").textContent="Sauvegarde et restauration conformes.";
+ }catch(e){document.getElementById("save-result").textContent="Erreur : "+e.message;}
+});
+document.getElementById("restart").addEventListener("click",start);
+start();
+</script></body></html>
