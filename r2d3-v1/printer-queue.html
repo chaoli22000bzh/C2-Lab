@@ -116,8 +116,15 @@ function render(){
  $("offline").textContent=online?"Mettre l'imprimante hors service":"Remettre l'imprimante en service";
  $("subnet").textContent=client.startsWith("192.168.10.")?"Passer le PC sur 192.168.20.10":"Remettre le PC sur 192.168.10.10";
  $("network-status").textContent="Câble : "+(linked?"branché":"débranché")+" | Port 9100 : "+(enabled?"actif":"inactif")+" | Imprimante : "+(online?"en service":"hors service")+" | IPv4 PC : "+client;
- $("queue-status").textContent="État de l'imprimante : "+(online?"En service":"Hors service")+" | État de la file : "+(online&&enabled&&supplies.toner>0&&supplies.drum>0?"Active":"Suspendue");
- const jobs=spool.getJobs(),body=$("jobs");body.replaceChildren();
+ const jobs=spool.getJobs();
+ const colorOut=isColorPrinter&&["cyan","magenta","yellow"].some(k=>supplies[k]===0);
+ const ready=jobs.filter(j=>j.status==="en_attente"&&j.security?.released!==false);
+ const colorWaiting=colorOut&&ready.some(j=>j.printMode==="color");
+ const monoReady=ready.some(j=>j.printMode!=="color");
+ const globalPaused=!online||!enabled||supplies.toner===0||supplies.drum===0;
+ const queueState=globalPaused?"Suspendue":colorWaiting?(monoReady?"Active (travaux couleur suspendus)":"Suspendue (travaux couleur)"):"Active";
+ $("queue-status").textContent="État de l'imprimante : "+(online?"En service":"Hors service")+" | État de la file : "+queueState;
+ const body=$("jobs");body.replaceChildren();
  if(!jobs.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Aucun travail reçu.";tr.append(td);body.append(tr);}
  for(const job of jobs){
   const tr=document.createElement("tr");
