@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R2D3 : intégration imprimantes dans le registre d'actifs</title>
+<link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
+<style>
+:root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+header.site{background:#1d4261;color:#fff;padding:15px max(16px,calc((100vw - 960px)/2))}
+header.site h1{font-size:21px;margin:0}header.site p{margin:4px 0 0;color:#d4e2f0}
+main{max-width:990px;margin:16px auto;padding:0 15px}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px;margin-bottom:11px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.controls label{display:grid;gap:4px}.controls select{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px;min-width:200px}
+.controls small{font-size:12px}
+</style></head><body>
+<header class="site"><h1>R2D3 : intégration des imprimantes</h1><p>Composant d'administration partagé, connecté au registre réseau R2D3</p></header>
+<main><div class="controls"><label>Profil à vérifier<select id="profile"><option value="color">Imprimante laser couleur V1.9</option><option value="mono">Imprimante laser monochrome V1.8</option></select></label><small>Changer de profil démarre une nouvelle séance de démonstration.</small></div><div id="printer-ui"></div></main>
+<script type="module">
+import {createAssetRegistry,installMonochromePrinterProfile,installColorPrinterProfile} from "./asset-profiles.js?printer-integration=19";
+import {mountPrinterAdmin} from "./printer-admin-ui-v1.js?v=1.9.1";
+let mounted;
+function setup(mode){
+ if(mounted)mounted.destroy();
+ const registry=createAssetRegistry();
+ const profile=mode==="color"?installColorPrinterProfile(registry).profile:installMonochromePrinterProfile(registry).profile;
+ const p=registry.createProfile("PC Ethernet de recette").profile;
+ registry.addPortGroup(p.id,{type:"ethernet-rj45",prefix:"LAN",start:1,count:1,digits:2});
+ const printer=registry.createAsset(profile.id,{name:mode==="color"?"IMP-COULEUR-01":"IMP-MONO-01"}).asset;
+ const pc=registry.createAsset(p.id,{name:"PC-01"}).asset;
+ const cable=registry.createCable().cable;
+ registry.connectCableEnd(cable.id,0,pc.ports[0].id);
+ registry.connectCableEnd(cable.id,1,printer.ports[0].id);
+ for(const [asset,address] of [[pc,"192.168.10.10"],[printer,"192.168.10.20"]])
+  registry.setAssetInterfaceIpv4(asset.id,asset.ports[0].id,{mode:"static",status:"connected",address,prefix:24,gateway:null,dns:[]});
+ mounted=mountPrinterAdmin({root:document.getElementById("printer-ui"),registry,printerAssetId:printer.id,sourceAssetId:pc.id});
+}
+document.getElementById("profile").addEventListener("change",e=>setup(e.target.value));
+setup("color");
+</script></body></html>
