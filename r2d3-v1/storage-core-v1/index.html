@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>StorageCore V1.0.0</title>
+<style>
+:root{color-scheme:light dark;font:15px system-ui,sans-serif;--border:#87919c;--panel:light-dark(#f5f7fa,#20262e);--accent:light-dark(#155e9b,#85c5ff)}
+*{box-sizing:border-box}body{margin:0;background:Canvas;color:CanvasText}main{max-width:760px;margin:auto;padding:16px}h1{font-size:1.35rem;margin:0 0 6px}h2{font-size:1rem;margin:0 0 10px}p{margin:6px 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{border:1px solid var(--border);border-radius:8px;padding:12px;background:var(--panel);min-width:0}button,input,select{font:inherit;color:inherit;border:1px solid var(--border);border-radius:5px;padding:7px 10px;background:Canvas}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}button:active:not(:disabled){transform:translateY(1px)}button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border:2px solid var(--accent);color:var(--accent)}.actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.files{padding-left:20px;overflow-wrap:anywhere}.reader{width:100%;text-align:left;margin:3px 0}input{width:150px;max-width:100%}.status{min-height:2.5em;padding:8px 0;font-weight:600}.muted{font-size:.87rem;opacity:.8}.location{margin:12px 0}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:520px){.grid{grid-template-columns:1fr}}
+</style></head><body><main><h1>StorageCore V1.0.0</h1><p class="muted">Recette du moteur commun : lecteurs et fichiers fictifs. Aucun scan réel.</p><div class="panel location"><strong>Clé USB</strong><p id="location"></p><div class="actions"><button id="insert-mfc">Insérer dans le MFC</button><button id="insert-pc">Insérer dans le PC</button><button id="remove">Retirer</button></div></div><div class="grid"><section class="panel"><h2>Multifonction</h2><label for="filename">Document fictif</label><div class="actions"><input id="filename" value="scan001.pdf" maxlength="120"><button id="write">Déposer sur la clé</button></div><p class="muted">Le dépôt simule uniquement l'écriture du fichier.</p><div id="mfc-readers"></div><div id="mfc-files"></div></section><section class="panel"><h2>Ordinateur Windows</h2><div id="pc-readers"></div><div id="pc-files"></div></section></div><p id="status" class="status" role="status" aria-live="polite"></p><div class="actions"><button id="reset">Réinitialiser le scénario</button></div></main>
+<script type="module">
+import {createStorageCore} from "./storage-core-v1.js?v=1.0.0";
+const $=id=>document.getElementById(id);
+const init=()=>createStorageCore({spaces:[{id:"local",name:"Disque local",type:"local",files:["notes.txt"]},{id:"key",name:"Clé USB",type:"usb",files:[]}],mounts:[{spaceId:"local",assetId:"pc",letter:"C:",portId:null}],checkPort:(a,p)=>["pc","mfc"].includes(a)&&p==="usb1"});
+let engine=init(),selected={mfc:null,pc:null};
+const messages={mounted:"Clé insérée.",removed:"Clé retirée.",written:"Document enregistré sur la clé.",already_mounted:"La clé est déjà insérée.",letter_conflict:"Lettre déjà utilisée.",port_unavailable:"Port indisponible.",not_mounted:"Clé non insérée.",reader_unavailable:"Lecteur inaccessible.",invalid_file:"Nom de fichier invalide.",file_exists:"Ce fichier existe déjà.",invalid_mount:"Montage invalide."};
+const current=()=>["mfc","pc"].find(a=>engine.listReaders(a).some(r=>r.spaceId==="key"));
+function report(r){$("status").textContent=messages[r.code]||r.code;render();}
+function renderDevice(a){
+ const list=engine.listReaders(a),box=$(a+"-readers"),files=$(a+"-files");box.replaceChildren();files.replaceChildren();
+ if(!list.some(r=>r.letter===selected[a]&&r.available))selected[a]=null;
+ if(!list.length){box.textContent="Aucun lecteur accessible.";return;}
+ for(const r of list){const b=document.createElement("button");b.className="reader";b.textContent=r.name+(a==="pc"?" ("+r.letter+")":"");b.disabled=!r.available;b.setAttribute("aria-pressed",String(selected[a]===r.letter));b.onclick=()=>{selected[a]=r.letter;render();};box.append(b);}
+ if(!selected[a])return;
+ const result=engine.listFiles({assetId:a,letter:selected[a]});if(!result.success){files.textContent="Lecteur inaccessible.";return;}
+ const h=document.createElement("p");h.textContent="Fichiers : "+result.files.length;files.append(h);
+ if(!result.files.length){files.append("Aucun fichier.");return;}
+ const ul=document.createElement("ul");ul.className="files";for(const name of result.files){const li=document.createElement("li");li.textContent=name;ul.append(li);}files.append(ul);
+}
+function render(){const a=current();$("location").textContent=a==="mfc"?"Insérée dans le multifonction":a==="pc"?"Insérée dans le PC":"Non insérée";$("insert-mfc").disabled=!!a;$("insert-pc").disabled=!!a;$("remove").disabled=!a;$("write").disabled=a!=="mfc";renderDevice("mfc");renderDevice("pc");}
+for(const a of ["mfc","pc"]){$("insert-"+a).onclick=()=>report(engine.mountUsb({spaceId:"key",assetId:a,portId:"usb1",letter:"D:"}));}
+$("remove").onclick=()=>report(engine.removeUsb({spaceId:"key",assetId:current()}));
+$("write").onclick=()=>report(engine.writeFile({assetId:"mfc",letter:"D:",file:$("filename").value.trim()}));
+$("reset").onclick=()=>{engine=init();selected={mfc:null,pc:null};$("filename").value="scan001.pdf";$("status").textContent="Scénario réinitialisé.";render();};render();
+</script></body></html>
