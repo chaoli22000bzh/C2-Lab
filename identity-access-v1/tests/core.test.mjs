@@ -86,3 +86,18 @@ test('A5 suppression explicite, convertie ou toutes les ACE sans ambiguïté',()
  assert.equal(acl().length,0);
  assert.equal(q(engine,'ntfs.effectivePermission',{accountId:'account-2',folderId:'folder-2'}).data.level,'none');
 });
+
+
+test('Client SMB MFC sans session Windows : dépôt et refus atomiques',()=>{
+ const {engine,host}=start();host.machines.set('asset-mfc',{id:'asset-mfc',kind:'mfc'});
+ const p={sourceMachineId:'asset-mfc',credentialAccountId:'account-2',credentialRevision:0,shareId:'share-1',name:'scan001.pdf',content:'PDF fictif'};
+ const check=()=>engine.query({type:'smb.clientEvaluateAccess',...p,operation:'write'});
+ const deposit=(over={})=>engine.command({type:'smb.clientFileCreate',params:{...p,...over}});
+ const before=engine.exportState();ok(check());assert.deepEqual(engine.exportState(),before);
+ err(deposit({credentialRevision:99}),'credential_rejected');err(deposit({sourceMachineId:'asset-pc01'}),'smb_client_unknown');
+ host.paths.set('asset-mfc|asset-files|smb','unreachable');err(deposit(),'server_unreachable');host.paths.clear();
+ host.services.set('asset-files|smb','unavailable');err(deposit(),'service_unavailable');host.services.clear();
+ assert.deepEqual(engine.exportState(),before);ok(deposit());const saved=engine.exportState();assert.deepEqual(saved.sessions,before.sessions);assert.deepEqual(saved.profiles,before.profiles);assert.ok(saved.files.some(f=>f.name==='scan001.pdf'));err(deposit(),'invalid_file');assert.deepEqual(engine.exportState(),saved);
+ ok(cmd(engine,'share.setPermission',{shareId:'share-1',principalId:'group-2',level:'read'}));const denied=engine.exportState();err(deposit({name:'scan002.pdf'}),'share_insufficient_permission');assert.deepEqual(engine.exportState(),denied);
+ ok(cmd(engine,'share.setPermission',{shareId:'share-1',principalId:'group-2',level:'write'}));const server=engine.command({type:'session.open',params:{machineId:'asset-files',accountId:'account-1'}});ok(server);ok(cmd(engine,'ntfs.setPermission',{folderId:'folder-2',principalId:'group-2',level:'read'},server.data.session.id));err(deposit({name:'scan002.pdf'}),'ntfs_insufficient_permission');
+});

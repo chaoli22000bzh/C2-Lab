@@ -5,6 +5,11 @@ on:
     paths:
       - 'identity-access-v1/**'
       - '.github/workflows/identity-access-core.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'identity-access-v1/**'
+      - '.github/workflows/identity-access-core.yml'
   workflow_dispatch:
 jobs:
   tests:
