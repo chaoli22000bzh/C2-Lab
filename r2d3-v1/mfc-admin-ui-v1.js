@@ -4,7 +4,7 @@
  */
 import {mountPrinterAdmin} from "./printer-admin-ui-v1.js";
 import {createScanServiceV1} from "./scan-service-v1.js";
-import {createScanProgress,scanProgressMarkup,updateScanProgress} from "./scan-progress-ui-v1.js?v=1.2.2";
+import {createScanProgress,scanProgressMarkup,updateScanProgress} from "./scan-progress-ui-v1.js?v=1.2.4";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const choices=(values,current)=>values.map(v=>'<option value="'+esc(v)+'"'+(v===current?' selected':'')+'>'+esc(v)+'</option>').join("");

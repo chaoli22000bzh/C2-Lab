@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : photocopieur multifonction couleur V1.2.3</title>
+<title>R2D3 : photocopieur multifonction couleur V1.2.4</title>
 <link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
-<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.2.3">
+<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.2.4">
 <style>
 :root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
@@ -15,7 +15,7 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 .controls small{color:var(--fg);font-size:12px}
 #save-result{font-weight:600}
 </style></head><body>
-<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.2.3</h1>
+<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.2.4</h1>
 <p>Un actif réseau, deux fonctions : impression partagée et numérisation vers clé USB</p></header>
 <main>
 <div class="controls"><button type="button" id="save-restore">Tester sauvegarde / restauration</button>
@@ -26,7 +26,7 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 </main>
 <script type="module">
 import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile} from "./asset-profiles.js?v=mfc-usb-2";
-import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.2.3";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.2.4";
 let registry,mfcId,pcId,ui;
 function mount(savedQueue,savedScan){
  if(ui)ui.destroy();
