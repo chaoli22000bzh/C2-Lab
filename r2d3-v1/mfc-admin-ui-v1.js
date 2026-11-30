@@ -1,9 +1,9 @@
-import {mountDeviceJournal} from "./device-journal-v1.js?v=1.10.1";
+import {mountDeviceJournal} from "./device-journal-v1.js?v=1.10.2";
 /* Administration du multifonction R2D3 V1.
  * Composition de l'interface d'impression partagée et du composant Scanner existant.
  * Numérisation et impression séparées ; aucun second actif ni port réseau.
  */
-import {mountPrinterAdmin} from "./printer-admin-ui-v1.js?v=1.10.1";
+import {mountPrinterAdmin} from "./printer-admin-ui-v1.js?v=1.10.2";
 import {createScanServiceV1} from "./scan-service-v1.js?v=1.3.1";
 import {createReaderExplorer,renderReaderExplorer} from "./storage-explorer-ui-v1.js?v=1.3.1";
 import {createScanProgress,scanProgressMarkup,updateScanProgress} from "./scan-progress-ui-v1.js?v=1.3.1";
