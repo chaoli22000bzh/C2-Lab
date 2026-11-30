@@ -159,7 +159,7 @@ function buildEngine(initial,host){let s=initial;
  function command(c){
   if(!obj(c)||!str(c.type)||!obj(c.params))return fail('invalid_command',{},s.revision);
   if(c.expectedRevision!==undefined&&c.expectedRevision!==s.revision)return fail('revision_conflict',{},s.revision);
-  const actor=c.type==='session.open'?null:sessionActor(s,c);if(actor&&!actor.ok)return fail(actor.code,{},s.revision);
+  const actor=['session.open','smb.clientFileCreate'].includes(c.type)?null:sessionActor(s,c);if(actor&&!actor.ok)return fail(actor.code,{},s.revision);
   const p=c.params;const next=copy(s);const get=(type,id)=>idRef(next[type],id);let code='updated',data={};
   const deny=(err,extra={})=>fail(err,extra,s.revision);
   const requireMachine=id=>lookupMachine(host,id);
@@ -262,20 +262,21 @@ function buildEngine(initial,host){let s=initial;
     if(c.type==='file.create'){if(!key(p.name)||typeof p.content!=='string'||p.content.length>20000||next.files.some(x=>x.folderId===f.id&&x.name.toLowerCase()===p.name.toLowerCase()))return deny('invalid_file');const file={id:nextId(next,'file'),folderId:f.id,name:p.name,content:p.content};next.files.push(file);data={file};code='file_created';}
     else{const file=get('files',p.fileId);if(c.type==='file.update'){if(typeof p.content!=='string'||p.content.length>20000)return deny('invalid_file');file.content=p.content;code='file_updated';}else if(c.type==='file.rename'){if(!key(p.name)||next.files.some(x=>x.id!==file.id&&x.folderId===file.folderId&&x.name.toLowerCase()===p.name.toLowerCase()))return deny('invalid_file_name');file.name=p.name;code='file_renamed';}else{next.files=next.files.filter(x=>x.id!==file.id);code='file_deleted';}}break;
    }
-   case 'smb.fileUpdate':case 'smb.fileCreate':case 'smb.fileDelete': {
-    const access=query({type:'access.evaluateSmb',sessionId:actor.session.id,credentialAccountId:p.credentialAccountId,shareId:p.shareId,operation:'write'});
+   case 'smb.clientFileCreate':case 'smb.fileUpdate':case 'smb.fileCreate':case 'smb.fileDelete': {
+    const client=c.type==='smb.clientFileCreate',create=client||c.type==='smb.fileCreate';
+    const access=query(client?{type:'smb.clientEvaluateAccess',sourceMachineId:p.sourceMachineId,credentialAccountId:p.credentialAccountId,credentialRevision:p.credentialRevision,shareId:p.shareId,operation:'write'}:{type:'access.evaluateSmb',sessionId:actor.session.id,credentialAccountId:p.credentialAccountId,shareId:p.shareId,operation:'write'});
     if(!access.success)return deny(access.code,access.data);
     const share=get('shares',p.shareId);const root=get('folders',share.folderId);
-    let file=c.type==='smb.fileCreate'?null:get('files',p.fileId);
-    if(c.type!=='smb.fileCreate'&&!file)return deny('file_not_found');
-    let folder=c.type==='smb.fileCreate'?get('folders',p.folderId??root.id):get('folders',file.folderId);
+    let file=create?null:get('files',p.fileId);
+    if(!create&&!file)return deny('file_not_found');
+    let folder=create?get('folders',p.folderId??root.id):get('folders',file.folderId);
     if(!folder||folder.machineId!==root.machineId)return deny('folder_not_found');
     let parent=folder,underRoot=false;while(parent){if(parent.id===root.id){underRoot=true;break;}parent=parent.parentId?get('folders',parent.parentId):null;}
     if(!underRoot)return deny('folder_outside_share');
-    const networkAccountId=p.credentialAccountId||actor.account.id;
+    const networkAccountId=access.data.networkAccountId;
     const accessFolder=effectiveNtfs(next,networkAccountId,folder.id);
     if(!accessFolder.ok||ranks[accessFolder.level]<ranks.write)return deny('ntfs_insufficient_permission');
-    if(c.type==='smb.fileCreate'){
+    if(create){
      if(!key(p.name)||typeof p.content!=='string'||p.content.length>20000||next.files.some(x=>x.folderId===folder.id&&x.name.toLowerCase()===p.name.toLowerCase()))return deny('invalid_file');
      file={id:nextId(next,'file'),folderId:folder.id,name:p.name,content:p.content};next.files.push(file);data={file};code='smb_file_created';
     }else if(c.type==='smb.fileUpdate'){
@@ -339,17 +340,22 @@ function buildEngine(initial,host){let s=initial;
     const x=effectiveNtfs(s,ses.accountId,f.id);if(!x.ok)return fail(x.code,{},rev);const needed=p.operation==='read'?'read':p.operation==='write'?'write':p.operation==='admin'?'admin':null;if(!needed)return fail('invalid_operation',{},rev);
     return ranks[x.level]>=ranks[needed]?success('access_granted',{level:x.level,groups:x.groups},rev):fail('ntfs_insufficient_permission',{level:x.level,needed},rev);
    }
-   case 'smb.evaluateAccess':case 'access.evaluateSmb':{
-    const ses=idRef(s.sessions,p.sessionId);if(!ses||!ses.active)return fail('actor_session_invalid',{},rev);const share=idRef(s.shares,p.shareId);if(!share)return fail('share_not_found',{},rev);
+   case 'smb.clientEvaluateAccess':case 'smb.evaluateAccess':case 'access.evaluateSmb':{
+    const client=q.type==='smb.clientEvaluateAccess';
+    const ses=client?null:idRef(s.sessions,p.sessionId);if(!client&&(!ses||!ses.active))return fail('actor_session_invalid',{},rev);
+    if(client){let source;try{source=host.getMachine(p.sourceMachineId)}catch{return fail('host_failure',{},rev)}
+     if(source?.status!=='ok'||!source.machine||source.machine.id!==p.sourceMachineId||source.machine.kind!=='mfc')return fail('smb_client_unknown',{},rev);}
+    const share=idRef(s.shares,p.shareId);if(!share)return fail('share_not_found',{},rev);
     const m=lookupMachine(host,share.machineId);if(!m.ok)return fail(m.code,{},rev);
     const status=service(host,share.machineId,'smb');if(status!=='available')return fail(status==='unknown'?'service_status_unknown':'service_unavailable',{},rev);
-    const link=reachable(host,ses.machineId,share.machineId,'smb');if(link!=='reachable')return fail(link==='unknown'?'network_status_unknown':'server_unreachable',{},rev);
-    const acct=getAccount(s,p.credentialAccountId||ses.accountId);if(!acct||!acct.enabled||acct.locked)return fail('identity_not_recognized',{},rev);
+    const link=reachable(host,client?p.sourceMachineId:ses.machineId,share.machineId,'smb');if(link!=='reachable')return fail(link==='unknown'?'network_status_unknown':'server_unreachable',{},rev);
+    const acct=getAccount(s,client?p.credentialAccountId:p.credentialAccountId||ses.accountId);if(!acct||!acct.enabled||acct.locked)return fail('identity_not_recognized',{},rev);
+    if(client&&(!Number.isSafeInteger(p.credentialRevision)||p.credentialRevision!==acct.credentialRevision))return fail('credential_rejected',{},rev);
     if(acct.kind==='local'&&acct.ownerId!==share.machineId)return fail('identity_not_recognized',{},rev);
     if(acct.kind==='domain'){const d=domainReady(s,host,share.machineId);if(!d.ok)return fail(d.code,{},rev);if(!s.machineMemberships.some(x=>x.machineId===share.machineId&&x.joined))return fail('identity_not_recognized',{},rev);}
     const who=principals(s,acct.id,share.machineId);const shareLevel=permissionMax(share.acl,who),ntfs=effectiveNtfs(s,acct.id,share.folderId);if(!ntfs.ok)return fail(ntfs.code,{},rev);const effective=PERMISSIONS[Math.min(ranks[shareLevel],ranks[ntfs.level])];
     const needed=p.operation==='read'?'read':p.operation==='write'?'write':p.operation==='admin'?'admin':null;if(!needed)return fail('invalid_operation',{},rev);
-    const data={sessionAccountId:ses.accountId,networkAccountId:acct.id,shareLevel,ntfsLevel:ntfs.level,effectiveLevel:effective,needed};
+    const data={sessionAccountId:ses?.accountId??null,networkAccountId:acct.id,shareLevel,ntfsLevel:ntfs.level,effectiveLevel:effective,needed};
     if(ranks[shareLevel]<ranks[needed])return fail('share_insufficient_permission',data,rev);
     if(ranks[ntfs.level]<ranks[needed])return fail('ntfs_insufficient_permission',data,rev);
     return success('access_granted',data,rev);
