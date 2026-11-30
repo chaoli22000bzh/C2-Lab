@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : photocopieur multifonction couleur V1.6.1</title>
+<title>R2D3 : photocopieur multifonction couleur V1.7.0</title>
 <link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
-<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.6.1">
+<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.7.0">
 <style>
 :root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
@@ -14,8 +14,8 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 .controls button{cursor:pointer;border-radius:7px;padding:8px 11px;background:#176b9f;border:0;color:#fff;font:inherit}
 .controls small{color:var(--fg);font-size:12px}
 #save-result{font-weight:600}
-</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.6.1"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
-<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.6.1</h1>
+</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.7.0"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
+<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.7.0</h1>
 <p>Un actif réseau, deux fonctions : impression partagée et numérisation vers clé USB ou SMB</p></header>
 <main>
 <div class="controls"><button type="button" id="save-restore">Tester sauvegarde / restauration</button>
@@ -24,14 +24,14 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 <span id="save-result" role="status" aria-live="polite"></span></div>
 <div id="mfc-ui"></div>
 <section class="controls" style="display:block" aria-label="Ordinateur PC-01"><h2 style="font-size:18px;margin:0 0 8px">PC-01</h2><div id="pc-usb-ui"></div></section>
-<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section></main>
+<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><div class="controls" style="padding:8px;margin:8px 0"><strong>Incidents réseau SMB</strong><label><input id="mfc-link" type="checkbox" checked> Ethernet MFC branché</label><label><input id="server-link" type="checkbox" checked> Ethernet serveur branché</label><label><input id="smb-service" type="checkbox" checked> Service SMB actif</label><span id="network-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section></main>
 <script type="module">
 import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile} from "./asset-profiles.js?v=mfc-usb-2";
-import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.6.1";
-import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.6.1";
-import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.6.1";
-import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.6.1";
-import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.6.1";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.7.0";
+import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.7.0";
+import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.7.0";
+import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.7.0";
+import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.7.0";
 import * as identityModule from "../identity-access-v1/src/identity-access-core.js?v=919d149a";
 import {mountIdentityLogin} from "../identity-access-v1/src/identity-login-ui-v1.js?v=1.0.2";
 let registry,mfcId,pcId,serverId,dcId,ui,pcUi,network,networkScenario,identity,identityScenario;
@@ -51,6 +51,12 @@ function renderRights(){const state=identity.exportState();for(const [id,items,t
 function changeRights(kind,value){const share=kind==="share",type=kind+(value==="none"?".removePermission":".setPermission");const params={...(share?{shareId:"share-2"}:{folderId:"folder-2"}),principalId:"group-2",...(value==="none"?{}:{level:value})};const r=identity.command({type,actorSessionId:"session-1",params});document.getElementById("acl-result").textContent=r.success?"Droits enregistrés.":"Modification refusée : "+r.code;renderRights();ui.refreshSmbDestinations();}
 document.getElementById("rh-share").addEventListener("change",e=>changeRights("share",e.target.value));
 document.getElementById("rh-ntfs").addEventListener("change",e=>changeRights("ntfs",e.target.value));
+let incidentCommandId=0;
+function renderNetworkControls(){const snapshot=network.getSnapshot();document.getElementById("mfc-link").checked=snapshot.linksById["cable-mfc-01"].connected;document.getElementById("server-link").checked=snapshot.linksById["cable-srv-files"].connected;document.getElementById("smb-service").checked=network.query({type:"network.applicationService",targetId:"srv-files",service:"smb"}).status==="available";}
+function changeNetwork(type,targetId,params){const r=network.dispatch({id:"mfc-incident-"+(++incidentCommandId),commandVersion:1,type,targetId,params});document.getElementById("network-result").textContent=r.status==="applied"?"État réseau modifié.":"Modification refusée : "+r.code;renderNetworkControls();ui.refreshSmbDestinations();}
+document.getElementById("mfc-link").addEventListener("change",e=>changeNetwork("network.setLinkConnected","cable-mfc-01",{connected:e.target.checked}));
+document.getElementById("server-link").addEventListener("change",e=>changeNetwork("network.setLinkConnected","cable-srv-files",{connected:e.target.checked}));
+document.getElementById("smb-service").addEventListener("change",e=>changeNetwork("network.setApplicationService","srv-files",{service:"smb",enabled:e.target.checked}));
 function mount(savedQueue,savedScan,savedSmbConfig){
  if(pcUi)pcUi.destroy();
  if(ui)ui.destroy();
@@ -62,7 +68,7 @@ function mount(savedQueue,savedScan,savedSmbConfig){
  const smbClient={...client,depositAuthenticated(config,name){const r=client.depositAuthenticated(config,name);renderServer();return r;}};
  ui=mountMfcAdmin({smbClient,mountIdentityLogin,savedSmbConfig,root:document.getElementById("mfc-ui"),registry,mfcAssetId:mfcId,sourceAssetId:pcId,savedQueue,savedScan,onUsbChange:()=>pcUi?.refresh()});
  pcUi=mountUsbReader({root:document.getElementById("pc-usb-ui"),registry,assetId:pcId,getStorage:ui.getStorage,spaceId:ui.getUsbSpaceId(),onChange:()=>ui.refresh()});
- renderServer();renderRights();document.getElementById("acl-result").textContent="";
+ renderServer();renderRights();document.getElementById("acl-result").textContent="";renderNetworkControls();document.getElementById("network-result").textContent="";
 }
 function start(){
  registry=createAssetRegistry();
