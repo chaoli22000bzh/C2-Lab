@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : photocopieur multifonction couleur V1.4.2</title>
+<title>R2D3 : photocopieur multifonction couleur V1.5.0</title>
 <link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
-<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.4.2">
+<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.5.0">
 <style>
 :root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
@@ -14,8 +14,8 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 .controls button{cursor:pointer;border-radius:7px;padding:8px 11px;background:#176b9f;border:0;color:#fff;font:inherit}
 .controls small{color:var(--fg);font-size:12px}
 #save-result{font-weight:600}
-</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.4.2"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
-<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.4.2</h1>
+</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.5.0"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
+<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.5.0</h1>
 <p>Un actif réseau, deux fonctions : impression partagée et numérisation vers clé USB ou SMB</p></header>
 <main>
 <div class="controls"><button type="button" id="save-restore">Tester sauvegarde / restauration</button>
@@ -24,31 +24,37 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 <span id="save-result" role="status" aria-live="polite"></span></div>
 <div id="mfc-ui"></div>
 <section class="controls" style="display:block" aria-label="Ordinateur PC-01"><h2 style="font-size:18px;margin:0 0 8px">PC-01</h2><div id="pc-usb-ui"></div></section>
-<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partage : Scans | Comptes individuels fictifs : SRV-FICHIERS\jmartin / julie123 (écriture), SRV-FICHIERS\pdupont / pierre123 (aucun droit).</p><p id="server-files" role="status"></p></section></main>
+<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><p id="server-files" role="status"></p></section></main>
 <script type="module">
 import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile} from "./asset-profiles.js?v=mfc-usb-2";
-import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.4.2";
-import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.4.2";
-import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.4.2";
-import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.4.2";
-import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.4.2";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.5.0";
+import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.5.0";
+import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.5.0";
+import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.5.0";
+import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.5.0";
 import * as identityModule from "../identity-access-v1/src/identity-access-core.js?v=919d149a";
 import {mountIdentityLogin} from "../identity-access-v1/src/identity-login-ui-v1.js?v=1.0.2";
-let registry,mfcId,pcId,serverId,ui,pcUi,network,networkScenario,identity,identityScenario;
+let registry,mfcId,pcId,serverId,dcId,ui,pcUi,network,networkScenario,identity,identityScenario;
 function setupNetwork(savedNetwork,savedIdentity){
  const object=(id,kind,name,assetId,address,services)=>({id,kind,name,assetId,ports:[{id:"eth0",type:"rj45"}],config:{ipv4:{interfaceId:"eth0",mode:"static",address,prefix:24},...(services?{applicationServices:services}:{})},runtime:{}});
- networkScenario={format:"r2d3-scenario",schemaVersion:1,scenarioId:"mfc-smb",scenarioVersion:"1.0.0",capabilities:{network:true},objects:[object("pc-01","pc-windows","PC-01",pcId,"192.168.10.10"),object("mfc-01","network-printer","MFC-COULEUR-01",mfcId,"192.168.10.20"),object("srv-files","file-server","SRV-FICHIERS",serverId,"192.168.10.40",{smb:true}),{id:"sw-01",kind:"ethernet-switch",name:"Switch Ethernet",ports:["0","1","2"].map(id=>({id,type:"rj45"})),config:{},runtime:{}}],links:["pc-01","mfc-01","srv-files"].map((id,i)=>({id:"cable-"+id,kind:"ethernet-cable",endpoints:[{objectId:id,portId:"eth0"},{objectId:"sw-01",portId:String(i)}],connected:true}))};
+ networkScenario={format:"r2d3-scenario",schemaVersion:1,scenarioId:"mfc-smb",scenarioVersion:"1.0.0",capabilities:{network:true},objects:[object("pc-01","pc-windows","PC-01",pcId,"192.168.10.10"),object("mfc-01","network-printer","MFC-COULEUR-01",mfcId,"192.168.10.20"),object("srv-files","file-server","SRV-FICHIERS",serverId,"192.168.10.40",{smb:true}),object("dc-01","domain-controller","DC01",dcId,"192.168.10.41",{"ad-ds":true}),{id:"sw-01",kind:"ethernet-switch",name:"Switch Ethernet",ports:["0","1","2","3"].map(id=>({id,type:"rj45"})),config:{},runtime:{}}],links:["pc-01","mfc-01","srv-files","dc-01"].map((id,i)=>({id:"cable-"+id,kind:"ethernet-cable",endpoints:[{objectId:id,portId:"eth0"},{objectId:"sw-01",portId:String(i)}],connected:true}))};
  network=savedNetwork?restoreEngine(networkScenario,savedNetwork):createEngine(networkScenario);
- const ace={principalId:"account-1",level:"write",inheritable:true},admin={principalId:"account-2",level:"admin",inheritable:true};
- identityScenario={format:"identity-access-scenario",schemaVersion:1,state:{format:"identity-access-state",schemaVersion:1,revision:0,nextIds:{account:3,folder:1,share:1,session:1,profile:1},domain:null,machineMemberships:[],organizationalUnits:[],accounts:[{id:"account-1",kind:"local",ownerId:serverId,login:"jmartin",displayName:"Julie Martin",enabled:true,locked:false,credentialRevision:0,ouId:null},{id:"account-2",kind:"local",ownerId:serverId,login:"admin",displayName:"Administrateur",enabled:true,locked:false,credentialRevision:0,ouId:null},{id:"account-3",kind:"local",ownerId:serverId,login:"pdupont",displayName:"Pierre Dupont",enabled:true,locked:false,credentialRevision:0,ouId:null}],groups:[],groupMemberships:[],administratorAssignments:[{principalId:"account-2",scope:"machine",machineId:serverId}],folders:[{id:"folder-1",machineId:serverId,parentId:null,name:"Scans",inheritanceEnabled:true,acl:[ace,admin]}],files:[],shares:[{id:"share-1",machineId:serverId,folderId:"folder-1",name:"Scans",acl:[ace,admin]}],sessions:[{id:"session-1",machineId:serverId,accountId:"account-2",kind:"local",active:true,profileId:"profile-1",mappedDrives:[]}],profiles:[{id:"profile-1",machineId:serverId,accountId:"account-2"}],driveMappingRules:[]}};
- identity=createR2D3IdentityIntegration({identityModule,scenario:identityScenario,savedState:savedIdentity,assetRegistry:registry,networkEngine:network,assetToNetworkId:{[pcId]:"pc-01",[mfcId]:"mfc-01",[serverId]:"srv-files"},assetKinds:{[pcId]:"computer",[mfcId]:"mfc",[serverId]:"server"}}).engine;
+ const ace=(principalId,level="write")=>({principalId,level,inheritable:true}),admin=ace("account-2","admin");
+ const account=(id,kind,ownerId,login,displayName)=>({id,kind,ownerId,login,displayName,enabled:true,locked:false,credentialRevision:0,ouId:null});
+ const group=(id,kind,name)=>({id,kind,ownerId:"domain-1",name,ouId:null});
+ identityScenario={format:"identity-access-scenario",schemaVersion:1,state:{format:"identity-access-state",schemaVersion:1,revision:0,nextIds:{account:4,group:4,folder:2,share:2,session:1,profile:1},domain:{id:"domain-1",shortName:"CYBERNET",dnsName:"ad.cybernet.example",controllerAssetIds:[dcId]},machineMemberships:[{machineId:serverId,joined:true,ouId:null},{machineId:dcId,joined:true,ouId:null}],organizationalUnits:[],accounts:[account("account-1","domain","domain-1","jmartin","Julie Martin"),account("account-2","local",serverId,"admin","Administrateur"),account("account-3","domain","domain-1","pdupont","Pierre Dupont"),account("account-4","local",serverId,"sbernard","Sophie Bernard")],groups:[group("group-1","domain-global","GG_Comptabilite"),group("group-2","domain-local","DL_Comptabilite_Modification"),group("group-3","domain-global","GG_RH"),group("group-4","domain-local","DL_RH_Modification")],groupMemberships:[{groupId:"group-1",memberType:"account",memberId:"account-1"},{groupId:"group-2",memberType:"group",memberId:"group-1"},{groupId:"group-3",memberType:"account",memberId:"account-3"},{groupId:"group-4",memberType:"group",memberId:"group-3"}],administratorAssignments:[{principalId:"account-2",scope:"machine",machineId:serverId}],folders:[{id:"folder-1",machineId:serverId,parentId:null,name:"Comptabilite",inheritanceEnabled:true,acl:[ace("group-2"),admin]},{id:"folder-2",machineId:serverId,parentId:null,name:"RH",inheritanceEnabled:true,acl:[ace("group-4"),ace("account-4"),admin]}],files:[],shares:[{id:"share-1",machineId:serverId,folderId:"folder-1",name:"Comptabilite",acl:[ace("group-2"),admin]},{id:"share-2",machineId:serverId,folderId:"folder-2",name:"RH",acl:[ace("group-4"),ace("account-4"),admin]}],sessions:[{id:"session-1",machineId:serverId,accountId:"account-2",kind:"local",active:true,profileId:"profile-1",mappedDrives:[]}],profiles:[{id:"profile-1",machineId:serverId,accountId:"account-2"}],driveMappingRules:[]}};
+ identity=createR2D3IdentityIntegration({identityModule,scenario:identityScenario,savedState:savedIdentity,assetRegistry:registry,networkEngine:network,assetToNetworkId:{[pcId]:"pc-01",[mfcId]:"mfc-01",[serverId]:"srv-files",[dcId]:"dc-01"},assetKinds:{[pcId]:"computer",[mfcId]:"mfc",[serverId]:"server",[dcId]:"server"}}).engine;
 }
-function renderServer(){const files=identity.query({type:"file.list"}).data.items.filter(f=>f.folderId==="folder-1").filter(f=>identity.query({type:"file.read",fileId:f.id,sessionId:"session-1"}).success);document.getElementById("server-files").textContent=files.length?files.map(f=>f.name).join(" | "):"Aucun document.";}
+function renderServer(){const files=identity.query({type:"file.list"}).data.items.filter(f=>identity.query({type:"file.read",fileId:f.id,sessionId:"session-1"}).success);document.getElementById("server-files").textContent=files.length?files.map(f=>(f.folderId==="folder-1"?"Comptabilite":"RH")+" : "+f.name).join(" | "):"Aucun document.";}
 
 function mount(savedQueue,savedScan,savedSmbConfig){
  if(pcUi)pcUi.destroy();
  if(ui)ui.destroy();
- const client=createSmbScanClient({engine:identity,sourceMachineId:mfcId,resolveServer:n=>["srv-fichiers","192.168.10.40"].includes(n.toLowerCase())?serverId:null,resolveCredential:({machineId,login,password})=>machineId!==serverId?null:(({"srv-fichiers\\jmartin":"jmartin","jmartin":"jmartin","srv-fichiers\\pdupont":"pdupont","pdupont":"pdupont"})[login.toLowerCase()]==="jmartin"&&password==="julie123"?{accountId:"account-1",credentialRevision:0,label:"SRV-FICHIERS\\jmartin"}:({"srv-fichiers\\pdupont":"pdupont","pdupont":"pdupont"})[login.toLowerCase()]==="pdupont"&&password==="pierre123"?{accountId:"account-3",credentialRevision:0,label:"SRV-FICHIERS\\pdupont"}:null)});
+ const client=createSmbScanClient({engine:identity,sourceMachineId:mfcId,resolveServer:n=>["srv-fichiers","192.168.10.40"].includes(n.toLowerCase())?serverId:null,resolveCredential:({machineId,login,password})=>{
+ if(machineId!==serverId)return null;
+ const entries=[["cybernet\\jmartin","julie123","account-1","CYBERNET\\jmartin"],["cybernet\\pdupont","pierre123","account-3","CYBERNET\\pdupont"],["srv-fichiers\\sbernard","sophie123","account-4","SRV-FICHIERS\\sbernard"]];
+ const row=entries.find(x=>x[0]===login.toLowerCase()&&x[1]===password);return row?{accountId:row[2],credentialRevision:0,label:row[3]}:null;
+ }});
  const smbClient={...client,depositAuthenticated(config,name){const r=client.depositAuthenticated(config,name);renderServer();return r;}};
  ui=mountMfcAdmin({smbClient,mountIdentityLogin,savedSmbConfig,root:document.getElementById("mfc-ui"),registry,mfcAssetId:mfcId,sourceAssetId:pcId,savedQueue,savedScan,onUsbChange:()=>pcUi?.refresh()});
  pcUi=mountUsbReader({root:document.getElementById("pc-usb-ui"),registry,assetId:pcId,getStorage:ui.getStorage,spaceId:ui.getUsbSpaceId(),onChange:()=>ui.refresh()});
@@ -64,13 +70,13 @@ function start(){
  const mfc=registry.createAsset(profile.id,{name:"MFC-COULEUR-01"}).asset;
  const pc=registry.createAsset(p.id,{name:"PC-01"}).asset;
  mfcId=mfc.id;pcId=pc.id;
- const sp=registry.createProfile("Serveur de fichiers").profile;registry.addPortGroup(sp.id,{type:"ethernet-rj45",prefix:"LAN",start:1,count:1,digits:2});const srv=registry.createAsset(sp.id,{name:"SRV-FICHIERS"}).asset;serverId=srv.id;
+ const sp=registry.createProfile("Serveur de fichiers").profile;registry.addPortGroup(sp.id,{type:"ethernet-rj45",prefix:"LAN",start:1,count:1,digits:2});const srv=registry.createAsset(sp.id,{name:"SRV-FICHIERS"}).asset;serverId=srv.id;const dc=registry.createAsset(sp.id,{name:"DC01"}).asset;dcId=dc.id;
  const cable=registry.createCable().cable;
  registry.connectCableEnd(cable.id,0,pc.ports[0].id);
  registry.connectCableEnd(cable.id,1,mfc.ports[0].id);
- for(const [asset,address] of [[pc,"192.168.10.10"],[mfc,"192.168.10.20"],[srv,"192.168.10.40"]])
+ for(const [asset,address] of [[pc,"192.168.10.10"],[mfc,"192.168.10.20"],[srv,"192.168.10.40"],[dc,"192.168.10.41"]])
   registry.setAssetInterfaceIpv4(asset.id,asset.ports[0].id,{mode:"static",status:"connected",address,prefix:24,gateway:null,dns:[]});
- setupNetwork();mount();
+ setupNetwork();mount(undefined,undefined,{paths:["\\\\SRV-FICHIERS\\Comptabilite","\\\\SRV-FICHIERS\\RH"]});
  document.getElementById("save-result").textContent="Nouvelle séance prête.";
 }
 document.getElementById("save-restore").addEventListener("click",()=>{
