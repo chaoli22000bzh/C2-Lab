@@ -1,6 +1,11 @@
-import scenario from "./cybernet-scenario.js";
+import referenceScenario from "./cybernet-scenario.js";
+// Convention de nommage du banc de connexion, sans modifier le scénario de référence des autres recettes.
+const scenario=JSON.parse(JSON.stringify(referenceScenario));
+const julie=scenario.state.accounts.find(a=>a.id==="account-2"&&a.kind==="domain");
+if(!julie)throw Error("Compte de recette de Julie Martin introuvable.");
+julie.login="jmartin";
 import {createIdentityAccessEngine} from "../src/identity-access-core.js";
-import {mountIdentityLogin} from "../src/identity-login-ui-v1.js?v=1.0.0";
+import {mountIdentityLogin} from "../src/identity-login-ui-v1.js?v=1.0.1";
 const el=id=>document.getElementById(id);
 const names={"asset-pc01":"PC01","asset-pc02":"PC02","asset-files":"SRV-FICHIERS","asset-dc01":"DC01","asset-dc02":"DC02"};
 const host={getMachine(id){return names[id]?{status:"ok",machine:{id,kind:id.includes("pc")?"computer":"server"}}:{status:"not_found"};},getServiceStatus(id,service){return {status:service==="ad-ds"&&((id==="asset-dc01"&&!el("dc1").checked)||(id==="asset-dc02"&&!el("dc2").checked))?"unavailable":"available"};},getReachability(){return {status:"reachable"};},getSimulationTime(){return {status:"ok",value:0};}};
