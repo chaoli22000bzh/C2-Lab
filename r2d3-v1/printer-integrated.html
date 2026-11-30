@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : intégration imprimantes dans le registre d'actifs</title>
-<link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
+<title>R2D3 : intégration imprimantes V1.10.0</title>
+<link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.10.0">
 <style>
 :root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
@@ -13,11 +13,11 @@ main{max-width:990px;margin:16px auto;padding:0 15px}
 .controls label{display:grid;gap:4px}.controls select{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px;min-width:200px}
 .controls small{font-size:12px}
 </style></head><body>
-<header class="site"><h1>R2D3 : intégration des imprimantes</h1><p>Composant d'administration partagé, connecté au registre réseau R2D3</p></header>
+<header class="site"><h1>R2D3 : intégration des imprimantes V1.10.0</h1><p>Composant d'administration partagé, connecté au registre réseau R2D3</p></header>
 <main><div class="controls"><label>Profil à vérifier<select id="profile"><option value="color">Imprimante laser couleur V1.9</option><option value="mono">Imprimante laser monochrome V1.8</option></select></label><small>Changer de profil démarre une nouvelle séance de démonstration.</small></div><div id="printer-ui"></div></main>
 <script type="module">
 import {createAssetRegistry,installMonochromePrinterProfile,installColorPrinterProfile} from "./asset-profiles.js?printer-integration=19";
-import {mountPrinterAdmin} from "./printer-admin-ui-v1.js?v=1.9.1";
+import {mountPrinterAdmin} from "./printer-admin-ui-v1.js?v=1.10.0";
 let mounted;
 function setup(mode){
  if(mounted)mounted.destroy();

@@ -1,4 +1,4 @@
-import {createDeviceJournal} from "./device-journal-v1.js?v=1.3.3";
+import {createDeviceJournal} from "./device-journal-v1.js?v=1.10.0";
 /* Impression réseau pédagogique V1 : travaux fictifs, port RAW TCP 9100.
  * Aucune socket réelle, aucun pilote ni moteur de rendu papier.
  * La continuité L2/IPv4 provient des moteurs réseau partagés.
