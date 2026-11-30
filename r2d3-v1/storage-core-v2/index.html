@@ -1,22 +1,57 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>StorageCore V2.0.1</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>StorageCore V2.1.0</title>
 <style>
-:root{color-scheme:light dark}body{font:1rem system-ui,sans-serif;margin:0;background:Canvas;color:CanvasText}main{max-width:780px;margin:auto;padding:16px}h1{font-size:1.55rem}h2{font-size:1.15rem}section{border:1px solid GrayText;border-radius:10px;padding:12px;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid GrayText}th:last-child,td:last-child{text-align:right}button,input{font:inherit;padding:6px 10px;border:1px solid GrayText;border-radius:6px}button{cursor:pointer}button:active{transform:translateY(1px)}input{width:4ch}input.serial{width:12ch;max-width:100%;box-sizing:border-box} .table-scroll{overflow-x:auto}button:focus-visible,input:focus-visible{outline:2px solid Highlight}button:disabled{cursor:default;opacity:.5}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#status{min-height:1.4em}small{color:GrayText}code{font-size:.85em}
-</style></head><body><main><h1>StorageCore V2.0.1</h1><p>Lot 1 : disques physiques du PC01. Inventaire et projection individuelle.</p>
+:root{color-scheme:light dark}body{font:1rem system-ui,sans-serif;margin:0;background:Canvas;color:CanvasText}main{max-width:780px;margin:auto;padding:16px}h1{font-size:1.55rem}h2{font-size:1.15rem}section{border:1px solid GrayText;border-radius:10px;padding:12px;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid GrayText}th:last-child,td:last-child{text-align:right}button,input,select{font:inherit;padding:6px 10px;border:1px solid GrayText;border-radius:6px}button{cursor:pointer}button:active{transform:translateY(1px)}input{width:4ch}input.capacity{width:9ch}input.volume-name{width:20ch;max-width:100%}select{max-width:100%;box-sizing:border-box} .fields{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.fields label{display:flex;flex-direction:column;gap:3px}.volume-actions{display:flex;gap:5px;flex-wrap:wrap}input.serial{width:12ch;max-width:100%;box-sizing:border-box} .table-scroll{overflow-x:auto}button:focus-visible,input:focus-visible{outline:2px solid Highlight}button:disabled{cursor:default;opacity:.5}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#status{min-height:1.4em}small{color:GrayText}code{font-size:.85em}
+</style></head><body><main><h1>StorageCore V2.1.0</h1><p>Lot 2 : volumes logiques sur disques indépendants du PC01.</p>
 <section><h2>Inventaire R2D3</h2><table><thead><tr><th>Composant</th><th>Quantité</th><th>Capacité unitaire</th></tr></thead><tbody id="inventory"></tbody></table>
 <p class="actions"><label>Quantité HDD <input id="quantity" type="text" inputmode="numeric" value="4" maxlength="2"></label><button id="apply">Appliquer</button><button id="restore">Exporter / restaurer</button><button id="reset">Réinitialiser</button></p><p id="status" role="status" aria-live="polite"></p></section>
-<section><h2>Disques physiques</h2><div class="table-scroll"><table><thead><tr><th>Disque</th><th>Type</th><th>Identifiant</th><th>Capacité</th><th>N° série</th></tr></thead><tbody id="disks"></tbody></table></div><p><strong id="total"></strong></p><small>Capacités décimales. Aucun RAID ni volume dans ce lot.</small></section></main>
+<section><h2>Disques physiques</h2><div class="table-scroll"><table><thead><tr><th>Disque</th><th>Type</th><th>Identifiant</th><th>Capacité</th><th>N° série</th></tr></thead><tbody id="disks"></tbody></table></div><p><strong id="total"></strong></p><small>Capacités décimales. Aucun RAID dans ce lot.</small></section>
+<section><h2>Volumes logiques</h2><label>Disque physique <select id="volume-disk"></select></label>
+<p id="allocation"></p><div class="table-scroll"><table><thead><tr><th>Nom</th><th>Capacité</th><th>Actions</th></tr></thead><tbody id="volumes"></tbody></table></div>
+<h3 id="form-title">Créer un volume</h3><div class="fields"><label>Nom <input class="volume-name" id="volume-name" maxlength="120"></label><label>Capacité <input class="capacity" id="volume-size" inputmode="decimal"></label><label>Unité <select id="volume-unit"><option>Go</option><option>To</option></select></label><button id="save-volume">Créer</button><button id="cancel-volume" hidden>Annuler</button></div><p id="volume-status" role="status" aria-live="polite"></p></section>
+<section><h2>Protection des disques</h2><p>Actions sur le disque sélectionné dans la section Volumes.</p><div class="fields"><label>Nouvelle capacité unitaire (Go)<input class="capacity" id="physical-size" inputmode="decimal"></label><button id="physical-resize">Modifier la capacité</button><button id="physical-remove">Supprimer la ligne d'inventaire</button><button id="asset-remove">Supprimer le PC</button></div><p id="protection-status" role="status" aria-live="polite"></p></section></main>
 <script type="module">
-import {createAssetRegistry,restoreAssetRegistry,installDesktopProfile} from "./asset-profiles.js?v=2.0.1";
-import {inspectPhysicalDisks} from "./storage-physical-v2.js?v=2.0.1";
+import {createAssetRegistry,restoreAssetRegistry,installDesktopProfile} from "./asset-profiles.js?v=2.1.0";
+import {inspectPhysicalDisks} from "./storage-physical-v2.js?v=2.1.0";
 const $=id=>document.getElementById(id);
-let registry,assetId;
-const fmt=n=>n>=1000?new Intl.NumberFormat("fr-FR").format(n/1000)+" To":new Intl.NumberFormat("fr-FR").format(n)+" Go";
-function init(){registry=createAssetRegistry();const p=installDesktopProfile(registry).profile;assetId=registry.createAsset(p.id,{name:"PC01"}).asset.id;registry.addAssetComponent(assetId,"disk",{type:"SSD",interface:"NVMe",quantite:1,capaciteGo:1000});registry.addAssetComponent(assetId,"disk",{type:"HDD",interface:"SATA",quantite:4,capaciteGo:4000});$("quantity").value="4";render()}
+let registry,assetId,editing=null;
+const fmt=n=>n>=1000?new Intl.NumberFormat("fr-FR",{maximumFractionDigits:6}).format(n/1000)+" To":new Intl.NumberFormat("fr-FR",{maximumFractionDigits:6}).format(n)+" Go";
+function init(){registry=createAssetRegistry();const p=installDesktopProfile(registry).profile;assetId=registry.createAsset(p.id,{name:"PC01"}).asset.id;registry.addAssetComponent(assetId,"disk",{type:"SSD",interface:"NVMe",quantite:1,capaciteGo:1000});registry.addAssetComponent(assetId,"disk",{type:"HDD",interface:"SATA",quantite:4,capaciteGo:4000});$("quantity").value="4";editing=null;clearForm();render()}
 function row(values){const tr=document.createElement("tr");for(const value of values){const td=document.createElement("td");td.textContent=value;tr.append(td)}return tr}
-function render(){const a=registry.getAsset(assetId),v=inspectPhysicalDisks(registry,assetId);$("inventory").replaceChildren(...a.disks.map(d=>row([d.type+" "+d.interface,d.quantite,fmt(d.capaciteGo)])));if(!v.success){$("status").textContent="Inventaire invalide.";return}$("disks").replaceChildren(...v.disks.map((d,i)=>{const tr=row(["Disque "+i,d.type+" "+d.interface,d.id,fmt(d.capacityGo)]),td=document.createElement("td"),input=document.createElement("input");input.className="serial";input.value=d.numeroSerie;input.maxLength=120;input.placeholder="Facultatif";input.setAttribute("aria-label","Numéro de série du disque "+i);input.onchange=()=>{const r=registry.setPhysicalDiskSerial(assetId,d.componentId,d.ordinal,input.value);$("status").textContent=r.message;if(!r.success)input.value=d.numeroSerie;};td.append(input);tr.append(td);return tr}));$("total").textContent="Total : "+v.disks.length+" disques / "+fmt(v.totalGo)}
-$("apply").onclick=()=>{const q=$("quantity").value.trim();if(!/^[1-9][0-9]?$/.test(q)){$("status").textContent="Quantité invalide : saisir de 1 à 99.";return}const d=registry.getAsset(assetId).disks.find(d=>d.type==="HDD");const r=registry.updateAssetComponent(assetId,"disk",d.id,{...d,quantite:Number(q)});$("status").textContent=r.message;render()};
-$("restore").onclick=()=>{registry=restoreAssetRegistry(JSON.parse(JSON.stringify(registry.exportState())));render();$("status").textContent="Inventaire exporté et restauré."};
+function render(){const a=registry.getAsset(assetId),v=inspectPhysicalDisks(registry,assetId);if(!a){$("inventory").replaceChildren();$("disks").replaceChildren();$("total").textContent="PC supprimé";renderVolumes();return;}$("inventory").replaceChildren(...a.disks.map(d=>row([d.type+" "+d.interface,d.quantite,fmt(d.capaciteGo)])));if(!v.success){$("status").textContent="Inventaire invalide.";return}$("disks").replaceChildren(...v.disks.map((d,i)=>{const tr=row(["Disque "+i,d.type+" "+d.interface,d.id,fmt(d.capacityGo)]),td=document.createElement("td"),input=document.createElement("input");input.className="serial";input.value=d.numeroSerie;input.maxLength=120;input.placeholder="Facultatif";input.setAttribute("aria-label","Numéro de série du disque "+i);input.onchange=()=>{const r=registry.setPhysicalDiskSerial(assetId,d.componentId,d.ordinal,input.value);$("status").textContent=r.message;if(!r.success)input.value=d.numeroSerie;};td.append(input);tr.append(td);return tr}));$("total").textContent="Total : "+v.disks.length+" disques / "+fmt(v.totalGo);renderVolumes()}
+$("apply").onclick=()=>{const q=$("quantity").value.trim();if(!/^[1-9][0-9]?$/.test(q)){$("status").textContent="Quantité invalide : saisir de 1 à 99.";return}const d=registry.getAsset(assetId)?.disks.find(d=>d.type==="HDD");if(!d){$("status").textContent="Ligne HDD absente.";return}const r=registry.updateAssetComponent(assetId,"disk",d.id,{...d,quantite:Number(q)});$("status").textContent=r.message;render()};
+$("restore").onclick=()=>{registry=restoreAssetRegistry(JSON.parse(JSON.stringify(registry.exportState())));clearForm();render();$("status").textContent="Inventaire et volumes exportés et restaurés."};
 $("reset").onclick=()=>{init();$("status").textContent="Scénario réinitialisé."};
+function clearForm(){editing=null;$("form-title").textContent="Créer un volume";$("save-volume").textContent="Créer";$("cancel-volume").hidden=true;$("volume-name").value="";$("volume-size").value="";$("volume-unit").value="Go";}
+function renderVolumes(){
+ const result=registry.listStorageVolumes(assetId),sel=$("volume-disk"),previous=sel.value;
+ const disks=result.success?result.disks:[];
+ sel.replaceChildren(...disks.map((d,i)=>{const o=document.createElement("option");o.value=d.id;o.textContent="Disque "+i+" : "+d.type+" "+d.interface+" ("+fmt(d.capacityGo)+")";return o;}));
+ if(disks.some(d=>d.id===previous))sel.value=previous;
+ const d=disks.find(x=>x.id===sel.value);
+ $("allocation").textContent=d?"Capacité : "+fmt(d.capacityGo)+" | Affecté : "+fmt(d.allocatedGo)+" | Non affecté : "+fmt(d.unallocatedGo):"Aucun disque disponible.";
+ $("save-volume").disabled=!d;$("physical-resize").disabled=!d;$("physical-remove").disabled=!d;$("asset-remove").disabled=!registry.getAsset(assetId);
+ $("volumes").replaceChildren(...(d?.volumes??[]).map(v=>{
+  const tr=row([v.name,fmt(v.capacityGo)]),td=document.createElement("td");td.className="volume-actions";
+  for(const [action,label] of [["rename","Renommer"],["resize","Redimensionner"],["remove","Supprimer"]]){
+   const b=document.createElement("button");b.textContent=label;b.onclick=()=>{
+    if(action==="remove"){const r=registry.applyStorageVolume(assetId,action,{volumeId:v.id});$("volume-status").textContent=r.message;clearForm();renderVolumes();return;}
+    editing={action,id:v.id};$("form-title").textContent=label+" "+v.name;$("save-volume").textContent=label;$("cancel-volume").hidden=false;$("volume-name").value=v.name;$("volume-size").value=String(v.capacityGo);$("volume-unit").value="Go";$("volume-name").disabled=action==="resize";$("volume-size").disabled=action==="rename";$("volume-unit").disabled=action==="rename";
+   };td.append(b);
+  }tr.append(td);return tr;
+ }));
+ if(!editing){$("volume-name").disabled=false;$("volume-size").disabled=false;$("volume-unit").disabled=false;}
+ if(d)$("physical-size").value=String(d.capacityGo);
+}
+$("volume-disk").onchange=()=>{clearForm();renderVolumes();};
+$("cancel-volume").onclick=()=>{clearForm();renderVolumes();};
+$("save-volume").onclick=()=>{
+ const raw={diskId:$("volume-disk").value,name:$("volume-name").value,capacity:$("volume-size").value,unit:$("volume-unit").value,volumeId:editing?.id};
+ const r=registry.applyStorageVolume(assetId,editing?.action??"create",raw);$("volume-status").textContent=r.message;if(r.success){clearForm();renderVolumes();}
+};
+function selectedPhysical(){const result=registry.listStorageVolumes(assetId);return result.success?result.disks.find(d=>d.id===$("volume-disk").value):null;}
+$("physical-resize").onclick=()=>{const d=selectedPhysical();if(!d)return;const component=registry.getAsset(assetId).disks.find(x=>x.id===d.componentId);const r=registry.updateAssetComponent(assetId,"disk",component.id,{...component,capaciteGo:Number($("physical-size").value.replace(",","."))});$("protection-status").textContent=r.message;render();};
+$("physical-remove").onclick=()=>{const d=selectedPhysical();if(!d)return;const r=registry.removeAssetComponent(assetId,"disk",d.componentId);$("protection-status").textContent=r.message;clearForm();render();};
+$("asset-remove").onclick=()=>{const r=registry.removeAsset(assetId);$("protection-status").textContent=r.message;clearForm();render();};
 init();
 </script></body></html>
