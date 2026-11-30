@@ -2,7 +2,7 @@
  * Aucun état réseau ou métier duplicatif : registre d'actifs et service TCP 9100 partagés.
  * Le conteneur HTML et les deux actifs sont fournis par l'application hôte.
  */
-import {createPrintServiceV1} from "./print-service-v1.js";
+import {createPrintServiceV1} from "./print-service-v1.js?v=1.3.1";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const labelStatus=s=>({en_attente:"En attente",en_cours:"En cours",imprime:"Imprimé",erreur:"Erreur"}[s]??s);
@@ -99,6 +99,7 @@ export function mountPrinterAdmin({root,registry,printerAssetId,sourceAssetId,sa
   refresh:render,
   getStatus:()=>spool.getStatus(),
   getJobs:()=>spool.getJobs(),
+  getJournal:()=>spool.getJournal(),
   exportQueue:()=>spool.exportState(),
   setAssetId(nextId,saved){
    const next=createPrintServiceV1({registry,printerAssetId:nextId,saved});
