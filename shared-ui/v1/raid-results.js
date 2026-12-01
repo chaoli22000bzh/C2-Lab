@@ -1,8 +1,9 @@
 /**
- * RAID Results UI V1. Rendu extrait du banc RAID historique.
+ * RAID Results UI V1.0.1. Rendu extrait du banc RAID historique.
  * Reçoit une réponse de RAID Core ; aucun calcul métier ni état global.
  */
 const fmt=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:5}).format(n)+" To";
+const pct=n=>new Intl.NumberFormat("fr-FR",{style:"percent",maximumFractionDigits:2}).format(n);
 const metrics=[["Capacité brute","rawTotal"],["Données utilisables","usable"],["Redondance / parité","redundancy"],["Espace non utilisé","unused"],["Spares","spare"]];
 const legendItems=[["Données","usable","usable"],["Redondance / parité","redundancy","redundancy"],["Non utilisé","unused","unused"],["Secours","spare","sparebar"]];
 export function renderRaidResults(root,response){
@@ -19,9 +20,13 @@ export function renderRaidResults(root,response){
  }
  message.classList.add("raid-small");message.textContent="Configuration valide";
  const r=response.value,c=r.capacitiesTB;
+ const description=(label,key)=>label+" : "+fmt(c[key])+" ("+pct(c[key]/c.rawTotal)+")";
+ for(const [i,[label,key,cls]] of legendItems.entries()){
+  legend.children[i].replaceChildren(el("i","raid-"+cls),doc.createTextNode(description(label,key)));
+ }
  for(const [label,key] of metrics){const m=el("div","raid-metric");m.append(el("strong","",fmt(c[key])),el("span","",label));results.append(m);}
- for(const [label,key,cls] of legendItems){const s=el("span","raid-"+cls);s.style.width=(100*c[key]/c.rawTotal)+"%";s.title=label+" : "+fmt(c[key]);bar.append(s);}
- bar.setAttribute("aria-label",legendItems.map(([label,key])=>label+" : "+fmt(c[key])).join(", "));
+ for(const [label,key,cls] of legendItems){const s=el("span","raid-"+cls);s.style.width=(100*c[key]/c.rawTotal)+"%";s.title=description(label,key);bar.append(s);}
+ bar.setAttribute("aria-label",legendItems.map(([label,key])=>description(label,key)).join(", "));
  groups.textContent=r.groups.length?"Groupes : "+r.groups.map(g=>g.join(" + ")).join(" | "):"";
  tolerance.textContent=r.tolerance.description+" Tolérance garantie : "+r.tolerance.guaranteed+" panne(s). Maximum selon les disques touchés : "+r.tolerance.maximum+".";
 }
