@@ -89,6 +89,7 @@ function start(){
  const profile=installColorMfcProfile(registry).profile;
  registry.addPortGroup(profile.id,{type:"usb-a",prefix:"USB",start:1,count:1,digits:2});
  const p=installDesktopProfile(registry).profile;
+ registry.addPortGroup(p.id,{type:"ethernet-rj45",prefix:"LAN",start:1,count:1,digits:2});
 
  registry.addPortGroup(p.id,{type:"usb-a",prefix:"USB",start:1,count:1,digits:2});
  const mfc=registry.createAsset(profile.id,{name:"MFC-COULEUR-01"}).asset;
