@@ -26,8 +26,8 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 <section class="controls" style="display:block" aria-label="Ordinateur PC-01"><h2 style="font-size:18px;margin:0 0 8px">PC-01</h2><div id="pc-usb-ui"></div></section>
 <section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><div class="controls" style="padding:8px;margin:8px 0"><strong>Incidents réseau SMB</strong><label><input id="mfc-link" type="checkbox" checked> Ethernet MFC branché</label><label><input id="server-link" type="checkbox" checked> Ethernet serveur branché</label><label><input id="smb-service" type="checkbox" checked> Service SMB actif</label><span id="network-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section><section class="controls" style="display:block"><h2>SRV-MAIL | 192.168.10.50</h2><p>Compte technique : scan@cybernet.fr / scan2026 ; destinataire : technicien@cybernet.fr / demo2026. Serveur SMTP : smtp.cybernet.fr, port 587, STARTTLS.</p><label><input id="smtp-service" type="checkbox" checked> Service SMTP actif</label></section><section id="mail-outlook" aria-label="Outlook du technicien"></section></main>
 <script type="module">
-import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile} from "./asset-profiles.js?v=mfc-usb-2";
-import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.8.1";
+import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile,installDesktopProfile} from "./asset-profiles.js?v=storage-v2-integration-2";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=storage-v2-integration-2";
 import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.8.1";
 import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.8.1";
 import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.8.1";
@@ -37,6 +37,7 @@ import {mountIdentityLogin} from "../identity-access-v1/src/identity-login-ui-v1
 import {createMailEngine,restoreMailEngine} from "./mail-core.js?v=1.8.1";
 import {createSmtpScanClient} from "./smtp-scan-client-v1.js?v=1.8.1";
 import {connectMailOutlook} from "./mail-outlook-adapter.js?v=1.8.1";
+import {listStorageAttachments} from "./storage-attachments-v2.js";
 let registry,mfcId,pcId,serverId,dcId,ui,pcUi,network,networkScenario,identity,identityScenario,mail,mailBridge;
 const mailScenario={accounts:[],mailServer:{domain:"cybernet.fr",imap:{port:"993",security:"ssl"},pop3:{port:"995",security:"ssl"},smtp:{port:"587",security:"starttls"}}};
 const recipientAccount={email:"technicien@cybernet.fr",type:"imap",incomingHost:"imap.cybernet.fr",incomingPort:"993",incomingSecurity:"ssl",incomingUsername:"technicien@cybernet.fr",incomingPassword:"demo2026",outgoingHost:"smtp.cybernet.fr",outgoingPort:"587",outgoingSecurity:"starttls",smtpAuthMode:"same"};
@@ -44,7 +45,7 @@ function setupMail(saved){
  if(mailBridge)mailBridge.destroy();
  mail=saved?restoreMailEngine(mailScenario,saved):createMailEngine(mailScenario);
  if(!saved){mail.createMailbox({email:"scan@cybernet.fr",password:"scan2026"});mail.createMailbox({email:recipientAccount.email,password:"demo2026"});mail.validateAccount(recipientAccount);}
- mailBridge=connectMailOutlook(document.getElementById("mail-outlook"),mailScenario,{engine:mail,accounts:[recipientAccount]});
+ mailBridge=connectMailOutlook(document.getElementById("mail-outlook"),mailScenario,{engine:mail,accounts:[recipientAccount],listAttachmentFiles:()=>ui?listStorageAttachments(ui.getStorage(),pcId):[]});
 }
 function setupNetwork(savedNetwork,savedIdentity){
  const object=(id,kind,name,assetId,address,services)=>({id,kind,name,assetId,ports:[{id:"eth0",type:"rj45"}],config:{ipv4:{interfaceId:"eth0",mode:"static",address,prefix:24},...(services?{applicationServices:services}:{})},runtime:{}});
@@ -87,12 +88,16 @@ function start(){
  registry=createAssetRegistry();
  const profile=installColorMfcProfile(registry).profile;
  registry.addPortGroup(profile.id,{type:"usb-a",prefix:"USB",start:1,count:1,digits:2});
- const p=registry.createProfile("PC de recette MFC").profile;
- registry.addPortGroup(p.id,{type:"ethernet-rj45",prefix:"LAN",start:1,count:1,digits:2});
+ const p=installDesktopProfile(registry).profile;
+
  registry.addPortGroup(p.id,{type:"usb-a",prefix:"USB",start:1,count:1,digits:2});
  const mfc=registry.createAsset(profile.id,{name:"MFC-COULEUR-01"}).asset;
  const pc=registry.createAsset(p.id,{name:"PC-01"}).asset;
  mfcId=mfc.id;pcId=pc.id;
+ const disk=registry.addAssetComponent(pcId,"disk",{type:"SSD NVMe",interface:"NVMe",capaciteGo:1000});if(!disk.success)throw Error(disk.message);
+ const volume=registry.applyStorageLayout(pcId,"create",{supportId:disk.component.id,startMB:0,name:"Documents",capacity:100,unit:"Go"});if(!volume.success)throw Error(volume.message);
+ if(!registry.setVolumeReader(pcId,volume.volume.id,"D").success)throw Error("Lettre D: indisponible");
+ registry.writeVolumeFile(pcId,"D","rapport.pdf");
  const sp=registry.createProfile("Serveur de fichiers").profile;registry.addPortGroup(sp.id,{type:"ethernet-rj45",prefix:"LAN",start:1,count:1,digits:2});const srv=registry.createAsset(sp.id,{name:"SRV-FICHIERS"}).asset;serverId=srv.id;const dc=registry.createAsset(sp.id,{name:"DC01"}).asset;dcId=dc.id;
  const cable=registry.createCable().cable;
  registry.connectCableEnd(cable.id,0,pc.ports[0].id);

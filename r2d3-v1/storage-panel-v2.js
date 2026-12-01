@@ -36,7 +36,7 @@ function renderRaids(){
 }
 $("raid-create").onclick=()=>{const members=[...$("raid-members").querySelectorAll("select")].filter(x=>x.value).map(x=>({diskId:x.dataset.diskId,role:x.value}));const r=registry.createAssetRaid(assetId,$("raid-level").value,members);$("raid-status").textContent=r.message;if(r.success){closeVolume();render();}};
 // Une progression automatique lente permet de provoquer une panne pendant la reconstruction.
-const timer=setInterval(()=>{let redraw=false;for(const a of registry.listAssets())for(const g of registry.listAssetRaids(a.id))if(g.rebuild){const r=registry.advanceRaidRebuild(a.id,g.id,2);if(!r.success||a.id!==assetId)continue;const after=registry.listAssetRaids(a.id).find(x=>x.id===g.id)?.rebuild;if(!after||after.target!==g.rebuild.target||after.spare!==g.rebuild.spare){redraw=true;$("raid-status").textContent=r.message;continue;}const line=[...$("raid-list").querySelectorAll("[data-rebuild-id]")].find(x=>x.dataset.rebuildId===g.id);if(line){line.querySelector("span").textContent=after.target+" → "+after.spare+" : "+after.progress+" % ";line.querySelector("progress").value=after.progress;}}if(redraw){renderRaids();renderLayout();}},1000);
+function tick(changes){let redraw=false;for(const {assetId:changedId,g,r} of changes){if(!r.success||changedId!==assetId)continue;const after=registry.listAssetRaids(changedId).find(x=>x.id===g.id)?.rebuild;if(!after||after.target!==g.rebuild.target||after.spare!==g.rebuild.spare){redraw=true;$("raid-status").textContent=r.message;continue;}const line=[...$("raid-list").querySelectorAll("[data-rebuild-id]")].find(x=>x.dataset.rebuildId===g.id);if(line){line.querySelector("span").textContent=after.target+" → "+after.spare+" : "+after.progress+" % ";line.querySelector("progress").value=after.progress;}}if(redraw){renderRaids();renderLayout();}}
 function currentLayout(){const r=registry.inspectStorageLayout(assetId);return r.success?r.supports:[];}
 const segmentKey=(d,seg)=>JSON.stringify([d.id,seg.kind,seg.kind==="free"?seg.startMB:seg.id]);
 function syncSelection(){
@@ -84,5 +84,5 @@ $("volume-form").onsubmit=e=>{
 };
 
  initUsb(savedUsb);closeEditor();closeVolume();render();
- return {refresh:render,exportUsb:()=>usbStorage.exportState(),destroy(){clearInterval(timer);root.replaceChildren();}};
+ return {refresh:render,tick,exportUsb:()=>usbStorage.exportState(),destroy(){root.replaceChildren();}};
 }

@@ -5,7 +5,8 @@ import {connectNewCable,attachExistingCable,detachExistingCable} from "../shared
 let engine=createAssetRegistry();
 let storagePanel=null,storagePanelAsset=null,storagePanelRegistry=null,storageUsbState;
 function closeStoragePanel(){if(storagePanel){storageUsbState=storagePanel.exportUsb();storagePanel.destroy();storagePanel=null;storagePanelAsset=null;}}
-function refreshStoragePanel(a,visible){if(!visible||!a){closeStoragePanel();return;}if(storagePanelRegistry!==engine){closeStoragePanel();storageUsbState=undefined;storagePanelRegistry=engine;}if(storagePanelAsset!==a.id){closeStoragePanel();storagePanelAsset=a.id;storagePanel=mountStoragePanel({root:id("computer-storage"),registry:engine,assetId:a.id,savedUsb:storageUsbState});}else storagePanel.refresh();}
+function refreshStoragePanel(a,visible){if(storagePanelRegistry!==engine){closeStoragePanel();storageUsbState=undefined;storagePanelRegistry=engine;}if(!visible||!a){closeStoragePanel();return;}if(storagePanelAsset!==a.id){closeStoragePanel();storagePanelAsset=a.id;storagePanel=mountStoragePanel({root:id("computer-storage"),registry:engine,assetId:a.id,savedUsb:storageUsbState});}else storagePanel.refresh();}
+setInterval(()=>{const changes=[];for(const a of engine.listAssets())for(const g of engine.listAssetRaids(a.id))if(g.rebuild)changes.push({assetId:a.id,g,r:engine.advanceRaidRebuild(a.id,g.id,2)});storagePanel?.tick(changes);},1000);
 installScreenProfile(engine);
 installDesktopProfile(engine);
 installNetCamProfile(engine);
