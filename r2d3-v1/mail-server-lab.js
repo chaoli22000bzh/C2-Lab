@@ -63,12 +63,22 @@ document.getElementById("inject").addEventListener("click",()=>{
  status.textContent=result.success?"Courriel reçu.":typeof result.message==="string"?result.message:"Réception du courriel impossible.";
  status.className=result.success?"ok":"bad";
 });
+const smtpForm=document.getElementById("smtp-form"),smtpStatus=document.getElementById("smtp-status"),smtpDown=document.getElementById("smtp-down");
+smtpDown.addEventListener("change",()=>{bridge.engine.setFailure("smtpDown",smtpDown.checked);smtpStatus.textContent=smtpDown.checked?"Service SMTP arrêté.":"Service SMTP disponible.";});
+smtpForm.addEventListener("submit",event=>{
+ event.preventDefault();
+ const {to,...config}=Object.fromEntries(new FormData(smtpForm));
+ const result=bridge.engine.sendSmtp(config,{from:config.email,to,subject:"Document numérisé",body:"Veuillez trouver le document numérisé en pièce jointe.",attachments:[{name:"scan.pdf",type:"application/pdf"}]});
+ if(result.success)bridge.sync();
+ smtpStatus.textContent=result.message;smtpStatus.className=result.success?"ok":"bad";
+});
 document.getElementById("reset").addEventListener("click",()=>{
  bridge.destroy();
  engine=createMailEngine(scenario);
  storage=newStorage();
  bridge=connectMailOutlook(host,scenario,{engine,listAttachmentFiles});
  paintDomains();paint();adminStatus.className="";adminStatus.textContent="Serveur réinitialisé, aucune boîte créée.";
+ smtpDown.checked=false;smtpStatus.textContent="";smtpStatus.className="";
  status.textContent="Le laboratoire a été réinitialisé.";
 });
 window.__mailServerLab={getSnapshot:()=>bridge.getSnapshot(),getDomains:()=>bridge.engine.listDomains(),getServerSettings:d=>bridge.engine.getServerSettings(d),getAccounts:()=>bridge.outlook.getAccounts(),getUiMessages:()=>bridge.outlook.getMessages(),getStorage:()=>storage.exportState()};
