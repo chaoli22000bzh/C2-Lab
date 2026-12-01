@@ -1,0 +1,20 @@
+/* RAID Results UI V1 : couleurs et géométrie du banc historique, portée locale. */
+.raid-results-ui{--raid-line:#a6adbb55;color:CanvasText;min-width:0}
+.raid-results-ui *{box-sizing:border-box}
+.raid-results-ui .raid-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
+.raid-results-ui .raid-metric{padding:12px;border-radius:10px;background:color-mix(in srgb,CanvasText 5%,Canvas)}
+.raid-results-ui .raid-metric strong{font-size:1.5rem;display:block;overflow-wrap:anywhere}
+.raid-results-ui .raid-metric span{font-size:.9rem}
+.raid-results-ui .raid-bar{display:flex;height:26px;width:100%;overflow:hidden;border-radius:7px;margin:18px 0 10px;background:var(--raid-line)}
+.raid-results-ui .raid-bar span{display:block;min-width:0}
+.raid-results-ui .raid-usable{background:#2674b9}
+.raid-results-ui .raid-redundancy{background:#4aa27d}
+.raid-results-ui .raid-unused{background:#e2a145}
+.raid-results-ui .raid-sparebar{background:#999}
+.raid-results-ui .raid-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem}
+.raid-results-ui .raid-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px}
+.raid-results-ui .raid-error{color:#b63838;font-weight:700}
+@media(prefers-color-scheme:dark){.raid-results-ui .raid-error{color:#ff8585}}
+.raid-results-ui .raid-small{font-size:.86rem;color:GrayText}
+.raid-results-ui .raid-note{line-height:1.55}
+.raid-results-ui .raid-groups{font-size:.92rem}
