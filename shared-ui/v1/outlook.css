@@ -197,3 +197,9 @@
 .ou-app .ou-attachment-preview{position:absolute;z-index:20;inset:10% max(10px,15%);background:var(--ou-bg);color:var(--ou-text);border:1px solid var(--ou-border);border-radius:10px;overflow:auto;padding:20px;box-shadow:0 0 0 100vmax #0006}
 .ou-app .ou-preview-paper{background:white;color:#222;max-width:300px;min-height:180px;padding:20px;margin:12px auto;border:1px solid #ccc}
 .ou-app .ou-compose form{overflow-y:auto;min-height:0}
+
+/* Isoler les contrôles Outlook clairs du color-scheme et des couleurs de l'hôte. */
+.ou-app{color-scheme:light}
+.ou-app .ou-message,.ou-app .ou-reply{color:var(--ou-text)}
+.ou-app .ou-reply:hover{background:#eaf3fe}
+.ou-app .ou-reply:disabled{opacity:.55;cursor:default}
