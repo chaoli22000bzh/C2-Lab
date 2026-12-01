@@ -1,0 +1,29 @@
+name: Cloud V1 - moteur et navigateur
+on:
+  push:
+    paths:
+      - 'r2d3-v1/cloud-core-v1/**'
+      - 'tests/cloud-*.mjs'
+      - '.github/workflows/cloud-v1.yml'
+  pull_request:
+    paths:
+      - 'r2d3-v1/cloud-core-v1/**'
+      - 'tests/cloud-*.mjs'
+      - '.github/workflows/cloud-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cloud-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/cloud-core-v1.test.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 > /tmp/cloud-http.log 2>&1 &
+          node tests/cloud-browser-v1.mjs
