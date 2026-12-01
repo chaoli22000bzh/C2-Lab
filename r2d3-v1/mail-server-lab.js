@@ -9,12 +9,12 @@ const status=document.getElementById("lab-status"),table=document.getElementById
 const domainSelect=document.getElementById("domain-select"),domainStatus=document.getElementById("domain-status");
 const mailField=document.querySelector('#mailbox-form [name="email"]');
 function paintDomains(selected){
-  const domains=engine.listDomains();
+  const domains=bridge.engine.listDomains();
   const chosen=domains.includes(selected)?selected:domains.includes(domainSelect.value)?domainSelect.value:domains[0];
   domainSelect.replaceChildren();
   for(const domain of domains){const opt=document.createElement("option");opt.value=domain;opt.textContent=domain;domainSelect.append(opt);}
   domainSelect.value=chosen;
-  const settings=engine.getServerSettings(chosen);
+  const settings=bridge.engine.getServerSettings(chosen);
   document.getElementById("imap-host").textContent=settings.imap.host;
   document.getElementById("pop-host").textContent=settings.pop3.host;
   document.getElementById("smtp-host").textContent=settings.smtp.host;
@@ -25,7 +25,7 @@ domainSelect.addEventListener("change",()=>paintDomains(domainSelect.value));
 document.getElementById("domain-form").addEventListener("submit",event=>{
   event.preventDefault();
   const value=new FormData(event.currentTarget).get("domain");
-  const r=engine.createDomain(value);
+  const r=bridge.engine.createDomain(value);
   domainStatus.textContent=r.message;
   domainStatus.className=r.success?"ok":"bad";
   if(r.success)paintDomains(r.domain);
@@ -38,7 +38,7 @@ function listAttachmentFiles(){return storage.listReaders(assetId).filter(r=>r.a
 let engine=createMailEngine(scenario),bridge=connectMailOutlook(host,scenario,{engine,listAttachmentFiles});
 function paint(){
   table.replaceChildren();
-  const entries=engine.listMailboxes();
+  const entries=bridge.engine.listMailboxes();
   if(!entries.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=2;td.textContent="Aucune boîte";tr.append(td);table.append(tr);return;}
   for(const entry of entries){const tr=document.createElement("tr");for(const v of [entry.email,entry.type.toUpperCase()]){const td=document.createElement("td");td.textContent=v;tr.append(td);}table.append(tr);}
 }
@@ -51,7 +51,7 @@ document.getElementById("mailbox-form").addEventListener("submit",event=>{
     adminStatus.textContent="L'adresse doit correspondre au domaine actif : "+expectedDomain+".";
     return;
   }
-  const r=engine.createMailbox(values);
+  const r=bridge.engine.createMailbox(values);
   adminStatus.className=r.success?"ok":"bad";adminStatus.textContent=r.message;
   paint();
 });
@@ -70,5 +70,5 @@ document.getElementById("reset").addEventListener("click",()=>{
  paintDomains();paint();adminStatus.className="";adminStatus.textContent="Serveur réinitialisé, aucune boîte créée.";
  status.textContent="Le laboratoire a été réinitialisé.";
 });
-window.__mailServerLab={getSnapshot:()=>engine.getSnapshot(),getDomains:()=>engine.listDomains(),getServerSettings:d=>engine.getServerSettings(d),getAccounts:()=>bridge.outlook.getAccounts(),getUiMessages:()=>bridge.outlook.getMessages(),getStorage:()=>storage.exportState()};
+window.__mailServerLab={getSnapshot:()=>bridge.getSnapshot(),getDomains:()=>bridge.engine.listDomains(),getServerSettings:d=>bridge.engine.getServerSettings(d),getAccounts:()=>bridge.outlook.getAccounts(),getUiMessages:()=>bridge.outlook.getMessages(),getStorage:()=>storage.exportState()};
 paintDomains();paint();

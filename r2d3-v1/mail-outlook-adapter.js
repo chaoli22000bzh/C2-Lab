@@ -82,7 +82,7 @@ export function connectMailOutlook(host, scenario, options = {}) {
     return connectMailOutlook(host,scenario,options);
   }
   return {
-    engine, outlook, sync, inject, failure, reset,
+    get engine(){return engine;}, outlook, sync, inject, failure, reset,
     getSnapshot:()=>engine.getSnapshot(),
     destroy:()=>outlook.destroy()
   };

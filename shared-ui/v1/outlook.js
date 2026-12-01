@@ -1,4 +1,4 @@
-/* Outlook UI shared component v0.9.3. Display and actions only; no transport or validation rules. */
+/* Outlook UI shared component v0.9.4. Display and actions only; no transport or validation rules. */
 export function mountOutlook(host, options = {}) {
   if (!(host instanceof HTMLElement)) throw new TypeError('Outlook: host missing');
   const callbacks = options.callbacks || {};
@@ -104,7 +104,7 @@ export function mountOutlook(host, options = {}) {
 }
 
   function backupHtml(){return `<h3>Importer ou exporter</h3><div class="ou-info">Archive pédagogique au format JSON, inspirée des sauvegardes PST. Ce fichier n'est pas compatible avec Microsoft Outlook. En mode R2D3, l'export est une copie pédagogique ; la restauration du moteur s'effectue séparément.</div><section class="ou-backup-section"><h4>Exporter les données</h4><p>Courriels (avec leur état de lecture), contacts et rendez-vous. Les mots de passe et les paramètres du compte ne sont jamais exportés.</p><label class="ou-field">Compte à sauvegarder<select id="ou-backup-account">${state.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===state.activeId?'selected':''}>${esc(a.email)}</option>`).join('')}</select></label><button type="button" class="ou-primary" data-action="export-backup" ${state.accounts.length?'':'disabled'}>Exporter les données</button></section><section class="ou-backup-section"><h4>Importer les données</h4><p>Sélectionnez une archive de messagerie. Les courriels sont ajoutés au compte correspondant, sans supprimer ceux qui sont déjà présents.</p><label class="ou-field">Compte de destination<select id="ou-restore-account">${state.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===state.activeId?'selected':''}>${esc(a.email)}</option>`).join('')}</select></label><label class="ou-field">Fichier de sauvegarde<input type="file" id="ou-import-file" accept=".json,application/json" ${state.accounts.length?'':'disabled'}></label><button type="button" class="ou-primary" data-action="import-backup" ${state.accounts.length?'':'disabled'}>Importer les données</button></section>`;}
-  function makeArchive(id){const a=state.accounts.find(x=>x.id===id);if(!a)throw Error('Sélectionnez un compte.');return {format:'c2-outlook-pst-training',version:1,sourceEmail:a.email,exportedAt:new Date().toISOString(),messages:state.messages.filter(m=>belongsTo(m,a)).map(({accountId,...m})=>({...m})),contacts:state.contacts.map(c=>({...c})),calendar:state.calendarItems.map(c=>({...c}))};}
+  function makeArchive(id){const a=state.accounts.find(x=>x.id===id);if(!a)throw Error('Sélectionnez un compte.');return {format:'c2-outlook-pst-training',version:1,sourceEmail:a.email,exportedAt:new Date().toISOString(),messages:state.messages.filter(m=>belongsTo(m,a)).map(({accountId,...m})=>({...m})),contacts:knownContacts(id).map(c=>({...c})),calendar:state.calendarItems.map(c=>({...c}))};}
   function downloadArchive(id){const pack=makeArchive(id);const blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='sauvegarde-outlook-'+pack.sourceEmail.replace(/[^a-z0-9.-]/gi,'_')+'.pst-demo.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);emit('onBackupExport',{accountId:id,sourceEmail:pack.sourceEmail,messageCount:pack.messages.length});return pack.messages.length;}
   function validateArchive(data){if(!data||data.format!=='c2-outlook-pst-training'||data.version!==1||!Array.isArray(data.messages)||!Array.isArray(data.contacts)||!Array.isArray(data.calendar)||data.messages.length>1000||data.contacts.length>1000||data.calendar.length>1000)throw Error('Fichier incompatible avec cette sauvegarde pédagogique.');for(const m of data.messages)if(!m||typeof m!=='object'||typeof m.subject!=='string'||typeof m.body!=='string'||!validAttachments(m.attachments)||!['inbox','sent','drafts'].includes(m.folder||'inbox'))throw Error('La sauvegarde contient un message invalide.');for(const c of data.contacts)if(!c||typeof c.name!=='string'||typeof c.email!=='string')throw Error('La sauvegarde contient un contact invalide.');for(const c of data.calendar)if(!c||typeof c.title!=='string')throw Error('La sauvegarde contient un rendez-vous invalide.');return data;}
   async function restoreArchive(data,accountId){
@@ -118,7 +118,13 @@ export function mountOutlook(host, options = {}) {
     if(externalMessageStore){
       if(typeof callbacks.onRestoreArchive!=='function')
         throw Error('Restauration indisponible : aucun gestionnaire R2D3 raccordé.');
-      externalReport=await callbacks.onRestoreArchive({accountEmail:a.email,archive:pack});
+      // Drafts belong to Outlook, not the external mail transport engine.
+      const drafts=pack.messages.filter(m=>m.folder==='drafts');
+      for(const m of drafts){
+        if(normEmail(m.accountEmail)!==normEmail(a.email)||typeof m.to!=='string'||typeof m.from!=='string'||normEmail(m.from)!==normEmail(a.email))
+          throw Error('Sauvegarde : brouillon incompatible avec le compte choisi.');
+      }
+      externalReport=await callbacks.onRestoreArchive({accountEmail:a.email,archive:{...pack,messages:pack.messages.filter(m=>m.folder!=='drafts')}});
       if(!externalReport||externalReport.success!==true)
         throw Error(externalReport?.message||'Restauration refusée par R2D3.');
     }
@@ -127,6 +133,17 @@ export function mountOutlook(host, options = {}) {
     if(externalMessageStore){
       skipped=externalReport.skipped;
       fresh=Array.from({length:externalReport.restored},()=>null);
+      const identity=m=>JSON.stringify([normEmail(m.from),m.to||'',m.subject||'',m.body||'',copyAttachments(m.attachments)]);
+      const existing=new Set(state.messages.filter(m=>m.folder==='drafts'&&belongsTo(m,a)).map(identity));
+      const ids=new Set(state.messages.map(m=>m.id));
+      for(const m of pack.messages.filter(m=>m.folder==='drafts')){
+        const key=identity(m);
+        if(existing.has(key)){skipped++;continue;}
+        let id;do{id='draft-restored-'+Date.now()+'-'+(++state.sendSeq);}while(ids.has(id));
+        ids.add(id);existing.add(key);
+        const draft={id,folder:'drafts',localDraft:true,accountId:a.id,accountEmail:a.email,fromAccountId:a.id,from:a.email,to:m.to,subject:m.subject,body:m.body,date:'Brouillon',attachments:copyAttachments(m.attachments)};
+        state.messages.push(draft);fresh.push(draft);
+      }
     }else{
       const identity=m=>JSON.stringify([m.folder||'inbox',m.from||'',m.to||'',m.subject||'',m.body||'',m.date||'',m.attachments||[]]);
       const existing=new Set(state.messages.filter(m=>belongsTo(m,a)).map(identity));
