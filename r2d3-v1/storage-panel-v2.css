@@ -1,1 +1,9 @@
 #computer-storage section{border:1px solid GrayText;border-radius:10px;padding:12px;margin:12px 0}#computer-storage .scroll{overflow-x:auto}#computer-storage table{width:100%;border-collapse:collapse}#computer-storage th,#computer-storage td{padding:6px;border-bottom:1px solid GrayText;text-align:left}#computer-storage .actions,#computer-storage .fields{display:flex;flex-wrap:wrap;gap:6px}#computer-storage .map{display:flex;min-height:64px;border:1px solid GrayText;border-radius:6px;overflow:hidden}#computer-storage .map button{min-width:0;padding:4px 2px;overflow:hidden;text-overflow:ellipsis;border-radius:0}#computer-storage .map .vol{background:#2459a6;color:white}#computer-storage .map .free{background:Canvas;color:CanvasText}#computer-storage [aria-pressed=true],#computer-storage tr.selected{outline:2px solid #e2a235;outline-offset:-2px}#computer-storage [hidden]{display:none!important}#computer-storage input{max-width:100%}#computer-storage .short{width:9ch}
+/* Palette du parc : les sections imbriquées ne doivent pas hériter du fond blanc générique. */
+#computer-storage{color:var(--lab-fg);color-scheme:inherit;min-width:0}
+#computer-storage section{background:var(--lab-panel);color:var(--lab-fg);border-color:var(--lab-border);min-width:0}
+#computer-storage th,#computer-storage td,#computer-storage .map{border-color:var(--lab-border)}
+#computer-storage .map .free{background:var(--lab-subtle);color:var(--lab-subtle-fg)}
+#computer-storage .raid-results-ui{color:var(--lab-fg)}
+#computer-storage .raid-results-ui .raid-metric{background:var(--lab-subtle);color:var(--lab-fg)}
+#computer-storage .raid-results-ui .raid-small{color:var(--lab-muted)}
