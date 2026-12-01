@@ -59,8 +59,9 @@ document.getElementById("inject").addEventListener("click",()=>{
  const accounts=bridge.outlook.getAccounts();
  if(!accounts.length){status.textContent="Configure d'abord une boîte créée dans Outlook.";return;}
  const target=accounts[0].email;
- const result=bridge.inject({from:"client@exemple.fr",to:target,subject:"Message de test",body:"Bonjour,\nCeci est un message fictif."});
- status.textContent=result.message;
+ const result=bridge.inject({from:"client@exemple.fr",to:target,subject:"Message de test",body:"Bonjour,\nVeuillez trouver le document de test en pièce jointe.",attachments:[{name:"rapport.pdf",type:"application/pdf"}]});
+ status.textContent=result.success?"Courriel reçu.":typeof result.message==="string"?result.message:"Réception du courriel impossible.";
+ status.className=result.success?"ok":"bad";
 });
 document.getElementById("reset").addEventListener("click",()=>{
  bridge.destroy();
