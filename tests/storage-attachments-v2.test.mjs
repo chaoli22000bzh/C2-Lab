@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {listStorageAttachments} from "../r2d3-v1/storage-attachments-v2.js";
+import {createAssetRegistry,installDesktopProfile} from "../r2d3-v1/asset-profiles.js";
+import {createStorageCore} from "../r2d3-v1/storage-core-v1.js";
+import {createVolumeExplorerStorage} from "../r2d3-v1/storage-explorer-adapter-v2.js";
+test("Outlook: pièces jointes issues des lecteurs locaux et USB accessibles",()=>{
+ const registry=createAssetRegistry(),p=installDesktopProfile(registry).profile;
+ registry.addPortGroup(p.id,{type:"usb-a",prefix:"USB",start:1,count:1});
+ const pc=registry.createAsset(p.id,{name:"PC"}).asset.id;
+ const disk=registry.addAssetComponent(pc,"disk",{type:"SSD NVMe",capaciteGo:1000}).component.id;
+ const v=registry.applyStorageLayout(pc,"create",{supportId:disk,startMB:0,name:"Documents",capacity:100,unit:"Go"}).volume;
+ const usbStorage=createStorageCore({spaces:[{id:"usb",name:"USB",type:"usb",files:["scan.pdf"]}],checkPort:()=>true});
+ const storage=createVolumeExplorerStorage({registry,usbStorage});
+ assert.equal(storage.setVolumeReader(pc,v.id,"D").success,true);
+ assert.equal(storage.writeFile({assetId:pc,letter:"D:",file:"rapport.pdf"}).success,true);
+ assert.equal(storage.insertUsb({assetId:pc,spaceId:"usb"}).success,true);
+ assert.deepEqual(listStorageAttachments(storage,pc),[{name:"rapport.pdf",label:"D: rapport.pdf"},{name:"scan.pdf",label:"E: scan.pdf"}]);
+ storage.removeUsb({assetId:pc,spaceId:"usb"});
+ assert.deepEqual(listStorageAttachments(storage,pc),[{name:"rapport.pdf",label:"D: rapport.pdf"}]);
+ registry.detachPhysicalDisk(pc,disk);
+ assert.deepEqual(listStorageAttachments(storage,pc),[]);
+});

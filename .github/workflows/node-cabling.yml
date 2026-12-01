@@ -4,7 +4,7 @@ on:
     paths:
       - '.github/workflows/node-cabling.yml'
       - 'tests/cabling-*.test.mjs'
-      - 'tests/profile-capabilities.test.mjs'
+      - 'tests/profile-capabilities.test.mjs tests/storage-attachments-v2.test.mjs'
       - 'shared-ui/v1/cabling-*.js'
       - 'r2d3-v1/asset-profiles.js'
   workflow_dispatch:

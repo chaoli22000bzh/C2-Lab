@@ -1,7 +1,12 @@
-import {createAssetRegistry,installScreenProfile,installDesktopProfile,installNetCamProfile,installScannerProfile} from "./asset-profiles.js?scanner-v1=3";
+import {mountStoragePanel} from "./storage-panel-v2.js";
+import {createAssetRegistry,installScreenProfile,installDesktopProfile,installNetCamProfile,installScannerProfile} from "./asset-profiles.js?v=storage-v2-integration";
 import {buildCablingViewModel, renderCablingVisual} from "../shared-ui/v1/cabling-visual.js";
 import {connectNewCable,attachExistingCable,detachExistingCable} from "../shared-ui/v1/cabling-actions.js?connectique-v1=6e89bdd";
 let engine=createAssetRegistry();
+let storagePanel=null,storagePanelAsset=null,storagePanelRegistry=null,storageUsbState;
+function closeStoragePanel(){if(storagePanel){storageUsbState=storagePanel.exportUsb();storagePanel.destroy();storagePanel=null;storagePanelAsset=null;}}
+function refreshStoragePanel(a,visible){if(storagePanelRegistry!==engine){closeStoragePanel();storageUsbState=undefined;storagePanelRegistry=engine;}if(!visible||!a){closeStoragePanel();return;}if(storagePanelAsset!==a.id){closeStoragePanel();storagePanelAsset=a.id;storagePanel=mountStoragePanel({root:id("computer-storage"),registry:engine,assetId:a.id,savedUsb:storageUsbState});}else storagePanel.refresh();}
+setInterval(()=>{const changes=[];for(const a of engine.listAssets())for(const g of engine.listAssetRaids(a.id))if(g.rebuild)changes.push({assetId:a.id,g,r:engine.advanceRaidRebuild(a.id,g.id,2)});storagePanel?.tick(changes);},1000);
 installScreenProfile(engine);
 installDesktopProfile(engine);
 installNetCamProfile(engine);
@@ -599,7 +604,7 @@ function renderAsset(){
    if(f.key==="processeur_modele"&&cpu.length)continue;
    const summary=f.key==="processeur_marque"&&cpu.length?cpu.map(c=>(c.marque+" "+c.modele).trim()).join(" ; "):
     f.key==="ram_go"&&ram.length?ram.reduce((sum,c)=>sum+c.capaciteGo*c.quantite,0)+" Go":
-    f.key==="stockage_go"&&disks.length?disks.reduce((sum,c)=>sum+c.capaciteGo*c.quantite,0)+" Go":null;
+    f.key==="stockage_go"&&disks.length?disks.reduce((sum,c)=>sum+c.capaciteGo,0)+" Go":null;
    if(summary!==null){
     const wrap=document.createElement("label");wrap.textContent=f.key==="processeur_marque"?"Processeur":f.label;
     const line=document.createElement("span");line.textContent=summary;line.className="component-derived";
@@ -647,7 +652,7 @@ function renderAsset(){
 const componentFields={
  cpu:[["marque","Marque","text"],["modele","Modèle","text"],["quantite","Quantité","number"],["frequenceMHz","Fréquence (MHz)","number"],["coeurs","Cœurs","number"],["threads","Threads","number"]],
  ram:[["marque","Marque","text"],["modele","Modèle","text"],["type","Type (DDR4, DDR5...)","text"],["frequenceMHz","Fréquence (MHz)","number"],["capaciteGo","Capacité unitaire (Go)","number"],["quantite","Quantité","number"]],
- disk:[["marque","Marque","text"],["modele","Modèle","text"],["type","Type de disque","select"],["capaciteGo","Capacité unitaire (Go)","number"],["quantite","Quantité","number"],["numeroSerie","N° de série","text"]],
+ disk:[["marque","Marque","text"],["modele","Modèle","text"],["type","Type de disque","select"],["capaciteGo","Capacité (Go)","number"],["numeroSerie","N° de série","text"]],
  screen:[["diagonale","Diagonale (pouces)","number"],["resolution","Résolution","text"],["tactile","Tactile","select"],["typeDalle","Type de dalle","select"]],
  camera:[["resolution","Résolution","select"],["microphone","Microphone intégré","select"]]
 };
@@ -689,7 +694,7 @@ const componentSummary=(c,kind)=>{
   if(c.frequenceMHz!=null)parts.push(c.frequenceMHz+" MHz");
   return parts.join(" · ");
  }
- return (main?main+" · ":"")+c.quantite+" × "+c.capaciteGo+" Go"+(diskTypeLabel(c)?" · "+diskTypeLabel(c):"")+(c.numeroSerie?" · S/N "+c.numeroSerie:"");
+ return (main?main+" · ":"")+c.capaciteGo+" Go"+(diskTypeLabel(c)?" · "+diskTypeLabel(c):"")+(c.numeroSerie?" · S/N "+c.numeroSerie:"");
 };
 function renderComputerOverview(a){
  const host=id("computer-overview-list"),overview=id("computer-overview");host.replaceChildren();
@@ -714,10 +719,14 @@ function renderComputerTabs(){
  for(const option of id("component-kind").options){option.hidden=isNetCam&&option.value!=="camera";option.disabled=isNetCam&&option.value!=="camera";}
  id("computer-components-title").textContent=isNetCam?"Composant de la NetCam":"Composants du PC";
  id("computer-tabs").hidden=!eligible;
+ id("computer-tab-storage").hidden=!computerProfile(p);
+ if(!computerProfile(p)&&computerTab==="storage")computerTab="general";
+ id("computer-storage").hidden=!computerProfile(p)||computerTab!=="storage";
+ refreshStoragePanel(a,!id("computer-storage").hidden);
  id("computer-general").hidden=eligible&&computerTab!=="general";
  id("computer-components").hidden=!eligible||computerTab!=="components";
  if(!eligible)id("computer-overview").hidden=true;
- for(const tab of ["general","components"])id("computer-tab-"+tab).setAttribute("aria-pressed",String(computerTab===tab));
+ for(const tab of ["general","components","storage"])id("computer-tab-"+tab).setAttribute("aria-pressed",String(computerTab===tab));
  if(eligible){renderComputerOverview(a);renderComponents();}
 }
 function renderComponents(){
@@ -740,6 +749,7 @@ function renderComponents(){
  id("component-add").disabled=isNetCam||((kind==="screen"||kind==="camera")&&items.length>0);
  id("component-edit").disabled=!componentSelected;
  id("component-delete").disabled=!componentSelected||isNetCam;
+ id("component-delete").textContent=kind==="disk"?"Retirer":"Supprimer";
 }
 function hideComponentForms(){
  id("component-form").hidden=true;id("component-confirm").hidden=true;componentEditing=null;
@@ -786,6 +796,7 @@ function componentOpenForm(edit=false){
  id("component-form").hidden=false;
 }
 id("computer-tab-general").onclick=()=>{computerTab="general";hideComponentForms();renderAsset();};
+id("computer-tab-storage").onclick=()=>{computerTab="storage";hideComponentForms();renderAsset();};
 id("computer-tab-components").onclick=()=>{computerTab="components";hideComponentForms();renderAsset();};
 id("component-kind").onchange=()=>{componentSelected=null;hideComponentForms();renderComponents();};
 id("component-add").onclick=()=>componentOpenForm(false);
@@ -794,13 +805,13 @@ id("component-cancel").onclick=hideComponentForms;
 id("component-delete").onclick=()=>{
  const a=selectedAsset(),kind=id("component-kind").value;
  const component=a&&componentItems(a,kind).find(x=>x.id===componentSelected);if(!component)return;
- hideComponentForms();id("component-confirm-label").textContent="Supprimer « "+componentSummary(component,kind)+" » ?";
+ hideComponentForms();id("component-confirm-label").textContent=(kind==="disk"?"Retirer":"Supprimer")+" « "+componentSummary(component,kind)+" » ?";
  id("component-confirm").hidden=false;
 };
 id("component-delete-cancel").onclick=hideComponentForms;
 id("component-delete-confirm").onclick=()=>{
  const a=selectedAsset(),kind=id("component-kind").value;if(!a||!componentSelected)return;
- const r=kind==="cpu"?engine.removeAssetProcessor(a.id,componentSelected):engine.removeAssetComponent(a.id,kind,componentSelected);
+ const r=kind==="cpu"?engine.removeAssetProcessor(a.id,componentSelected):kind==="disk"?engine.detachPhysicalDisk(a.id,componentSelected):engine.removeAssetComponent(a.id,kind,componentSelected);
  status("asset-status",r);
  if(r.success){componentSelected=null;hideComponentForms();renderAsset();}
 };
@@ -810,7 +821,7 @@ id("component-form").onsubmit=e=>{
  const kind=id("component-kind").value,raw=Object.fromEntries(new FormData(e.currentTarget));
  if(kind==="screen")raw.tactile=raw.tactile===""?null:raw.tactile==="true";
  if(kind==="camera")raw.microphone=raw.microphone===""?null:raw.microphone==="true";
- if(kind==="disk")raw.interface=""; // Nouvelle saisie à un seul type, sans ancienne interface séparée.
+ if(kind==="disk")raw.interface=raw.type==="SSD NVMe"?"NVMe":raw.type==="HDD"||raw.type==="SSD 2,5 pouces"?"SATA":"";
  const r=kind==="cpu"?(componentEditing?engine.updateAssetProcessor(a.id,componentEditing,raw):engine.addAssetProcessor(a.id,raw)):
     (componentEditing?engine.updateAssetComponent(a.id,kind,componentEditing,raw):engine.addAssetComponent(a.id,kind,raw));
  status("asset-status",r);
