@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : photocopieur multifonction couleur V1.8.0</title>
+<title>R2D3 : photocopieur multifonction couleur V1.8.1</title>
 <link rel="stylesheet" href="../shared-ui/v1/outlook.css"><link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
-<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.8.0">
+<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.8.1">
 <style>
 :root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
@@ -14,8 +14,8 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 .controls button{cursor:pointer;border-radius:7px;padding:8px 11px;background:#176b9f;border:0;color:#fff;font:inherit}
 .controls small{color:var(--fg);font-size:12px}
 #save-result{font-weight:600}
-</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.8.0"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
-<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.8.0</h1>
+</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.8.1"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
+<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.8.1</h1>
 <p>Un actif réseau, deux fonctions : impression partagée et numérisation vers clé USB, SMB ou SMTP</p></header>
 <main>
 <div class="controls"><button type="button" id="save-restore">Tester sauvegarde / restauration</button>
@@ -27,16 +27,16 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 <section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><div class="controls" style="padding:8px;margin:8px 0"><strong>Incidents réseau SMB</strong><label><input id="mfc-link" type="checkbox" checked> Ethernet MFC branché</label><label><input id="server-link" type="checkbox" checked> Ethernet serveur branché</label><label><input id="smb-service" type="checkbox" checked> Service SMB actif</label><span id="network-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section><section class="controls" style="display:block"><h2>SRV-MAIL | 192.168.10.50</h2><p>Compte technique : scan@cybernet.fr / scan2026 ; destinataire : technicien@cybernet.fr / demo2026. Serveur SMTP : smtp.cybernet.fr, port 587, STARTTLS.</p><label><input id="smtp-service" type="checkbox" checked> Service SMTP actif</label></section><section id="mail-outlook" aria-label="Outlook du technicien"></section></main>
 <script type="module">
 import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile} from "./asset-profiles.js?v=mfc-usb-2";
-import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.8.0";
-import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.8.0";
-import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.8.0";
-import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.8.0";
-import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.8.0";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.8.1";
+import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.8.1";
+import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.8.1";
+import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.8.1";
+import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.8.1";
 import * as identityModule from "../identity-access-v1/src/identity-access-core.js?v=919d149a";
 import {mountIdentityLogin} from "../identity-access-v1/src/identity-login-ui-v1.js?v=1.0.2";
-import {createMailEngine,restoreMailEngine} from "./mail-core.js?v=1.8.0";
-import {createSmtpScanClient} from "./smtp-scan-client-v1.js?v=1.8.0";
-import {connectMailOutlook} from "./mail-outlook-adapter.js?v=1.8.0";
+import {createMailEngine,restoreMailEngine} from "./mail-core.js?v=1.8.1";
+import {createSmtpScanClient} from "./smtp-scan-client-v1.js?v=1.8.1";
+import {connectMailOutlook} from "./mail-outlook-adapter.js?v=1.8.1";
 let registry,mfcId,pcId,serverId,dcId,ui,pcUi,network,networkScenario,identity,identityScenario,mail,mailBridge;
 const mailScenario={accounts:[],mailServer:{domain:"cybernet.fr",imap:{port:"993",security:"ssl"},pop3:{port:"995",security:"ssl"},smtp:{port:"587",security:"starttls"}}};
 const recipientAccount={email:"technicien@cybernet.fr",type:"imap",incomingHost:"imap.cybernet.fr",incomingPort:"993",incomingSecurity:"ssl",incomingUsername:"technicien@cybernet.fr",incomingPassword:"demo2026",outgoingHost:"smtp.cybernet.fr",outgoingPort:"587",outgoingSecurity:"starttls",smtpAuthMode:"same"};
