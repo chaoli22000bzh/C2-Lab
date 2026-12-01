@@ -29,6 +29,8 @@ export function connectMailOutlook(host, scenario, options = {}) {
       // Synchronisation différée pour éviter un render imbriqué dans le click Outlook.
       if(result.success) queueMicrotask(sync);
     },
+    onMessageFolderChange(data){const result=engine.changeMessageFolder(data);if(result.success)sync();return result;},
+    onEmptyTrash(data){const result=engine.emptyTrash(data);if(result.success)sync();return result;},
     onAccountAdded(){queueMicrotask(sync);},
     async onRestoreArchive({accountEmail,archive}) {
       const norm=x=>String(x||'').trim().toLowerCase();
@@ -38,11 +40,11 @@ export function connectMailOutlook(host, scenario, options = {}) {
       // the entire import has passed validation by restoreMailEngine.
       const before=engine.exportState();
       const next=JSON.parse(JSON.stringify(before));
-      const identity=m=>JSON.stringify([m.folder||'inbox',norm(m.from),norm(m.to),m.subject||'',m.body||'',m.date||'',m.attachments||[]]);
+      const identity=m=>JSON.stringify([m.originalFolder||m.folder||'inbox',norm(m.from),norm(m.to),m.subject||'',m.body||'',m.date||'',m.attachments||[]]);
       const existing=new Set(next.messages.filter(m=>norm(m.accountEmail)===norm(accountEmail)).map(identity));
       let restored=0,skipped=0;
       for(const m of archive.messages){
-        if(!m||!['inbox','sent'].includes(m.folder)||norm(m.accountEmail)!==norm(accountEmail)||
+        if(!m||!['inbox','sent','deleted'].includes(m.folder)||(m.folder==='deleted'&&!['inbox','sent'].includes(m.originalFolder))||(m.folder!=='deleted'&&m.originalFolder!==undefined)||norm(m.accountEmail)!==norm(accountEmail)||
           typeof m.from!=='string'||typeof m.to!=='string'||typeof m.subject!=='string'||
           typeof m.body!=='string'||typeof m.read!=='boolean'||typeof m.date!=='string'||
           !Number.isFinite(Date.parse(m.date))) {
@@ -51,7 +53,7 @@ export function connectMailOutlook(host, scenario, options = {}) {
         const key=identity(m);
         if(existing.has(key)){skipped++;continue;}
         const copy={
-          id:'mail-'+next.nextId++,folder:m.folder,accountEmail,
+          id:'mail-'+next.nextId++,folder:m.folder,accountEmail,...(m.folder==='deleted'?{originalFolder:m.originalFolder}:{}),
           from:m.from,to:m.to,subject:m.subject,body:m.body,
           read:m.read,date:m.date,...(m.attachments===undefined?{}:{attachments:m.attachments})
         };
