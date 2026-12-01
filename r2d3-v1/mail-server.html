@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : serveur de messagerie et Outlook</title>
+<title>Serveur de messagerie et Outlook V0.9.0</title>
 <link rel="stylesheet" href="../shared-ui/v1/outlook.css">
 <style>
 *{box-sizing:border-box}
@@ -23,8 +23,8 @@ table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border-bottom:1p
 .notes{font-size:13px;color:#607084;margin:8px 0 15px}
 @media(max-width:650px){main{padding:0}.panel{border-radius:0}}
 </style></head><body>
-<header><h1>R2D3 : administration d'un serveur de messagerie</h1>
-<p>Créer des boîtes fictives, puis les configurer dans Outlook</p></header>
+<header><h1>Serveur de messagerie et Outlook V0.9.0</h1>
+<p>Créer des boîtes fictives, puis les configurer dans Outlook et joindre des fichiers de l'ordinateur simulé</p></header>
 <main>
 <section class="panel" aria-labelledby="server-heading">
 <h2 id="server-heading">1. Serveur de messagerie simulé</h2>
@@ -62,5 +62,5 @@ table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border-bottom:1p
 </section>
 <section id="outlook" aria-label="Outlook connecté au serveur simulé"></section>
 <p class="notes">Laboratoire pédagogique autonome : le rechargement efface les comptes et les messages créés. N'utilise jamais un vrai mot de passe.</p>
-</main><script type="module" src="./mail-server-lab.js"></script>
+</main><script type="module" src="./mail-server-lab.js?v=0.9.0"></script>
 </body></html>

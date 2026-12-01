@@ -9,13 +9,15 @@ export function connectMailOutlook(host, scenario, options = {}) {
   const messages = () => engine.getSnapshot().messages;
   const sync = () => outlook?.update({messages:messages()});
   const callbacks = {
+    listAttachmentFiles: options.listAttachmentFiles,
+    onOpenAttachment: options.onOpenAttachment,
     async onTestAccount(account) {
       const result = engine.validateAccount(account);
       return {success:result.success, message:result.message, code:result.code};
     },
     async onSend(mail) {
       const result=engine.send({
-        from:mail.from, to:mail.to, subject:mail.subject, body:mail.body
+        from:mail.from, to:mail.to, subject:mail.subject, body:mail.body, attachments:mail.attachments
       });
       // La mise à jour est effectuée avant que le callback d'envoi se termine :
       // Outlook n'ajoute ni envoyé ni reçu en mode external.
@@ -36,7 +38,7 @@ export function connectMailOutlook(host, scenario, options = {}) {
       // the entire import has passed validation by restoreMailEngine.
       const before=engine.exportState();
       const next=JSON.parse(JSON.stringify(before));
-      const identity=m=>JSON.stringify([m.folder||'inbox',norm(m.from),norm(m.to),m.subject||'',m.body||'',m.date||'']);
+      const identity=m=>JSON.stringify([m.folder||'inbox',norm(m.from),norm(m.to),m.subject||'',m.body||'',m.date||'',m.attachments||[]]);
       const existing=new Set(next.messages.filter(m=>norm(m.accountEmail)===norm(accountEmail)).map(identity));
       let restored=0,skipped=0;
       for(const m of archive.messages){
@@ -51,7 +53,7 @@ export function connectMailOutlook(host, scenario, options = {}) {
         const copy={
           id:'mail-'+next.nextId++,folder:m.folder,accountEmail,
           from:m.from,to:m.to,subject:m.subject,body:m.body,
-          read:m.read,date:m.date
+          read:m.read,date:m.date,...(m.attachments===undefined?{}:{attachments:m.attachments})
         };
         next.messages.push(copy);existing.add(key);restored++;
       }
