@@ -1,7 +1,11 @@
+import {mountStoragePanel} from "./storage-panel-v2.js";
 import {createAssetRegistry,installScreenProfile,installDesktopProfile,installNetCamProfile,installScannerProfile} from "./asset-profiles.js?v=storage-v2-integration";
 import {buildCablingViewModel, renderCablingVisual} from "../shared-ui/v1/cabling-visual.js";
 import {connectNewCable,attachExistingCable,detachExistingCable} from "../shared-ui/v1/cabling-actions.js?connectique-v1=6e89bdd";
 let engine=createAssetRegistry();
+let storagePanel=null,storagePanelAsset=null,storagePanelRegistry=null,storageUsbState;
+function closeStoragePanel(){if(storagePanel){storageUsbState=storagePanel.exportUsb();storagePanel.destroy();storagePanel=null;storagePanelAsset=null;}}
+function refreshStoragePanel(a,visible){if(!visible||!a){closeStoragePanel();return;}if(storagePanelRegistry!==engine){closeStoragePanel();storageUsbState=undefined;storagePanelRegistry=engine;}if(storagePanelAsset!==a.id){closeStoragePanel();storagePanelAsset=a.id;storagePanel=mountStoragePanel({root:id("computer-storage"),registry:engine,assetId:a.id,savedUsb:storageUsbState});}else storagePanel.refresh();}
 installScreenProfile(engine);
 installDesktopProfile(engine);
 installNetCamProfile(engine);
@@ -714,10 +718,14 @@ function renderComputerTabs(){
  for(const option of id("component-kind").options){option.hidden=isNetCam&&option.value!=="camera";option.disabled=isNetCam&&option.value!=="camera";}
  id("computer-components-title").textContent=isNetCam?"Composant de la NetCam":"Composants du PC";
  id("computer-tabs").hidden=!eligible;
+ id("computer-tab-storage").hidden=!computerProfile(p);
+ if(!computerProfile(p)&&computerTab==="storage")computerTab="general";
+ id("computer-storage").hidden=!computerProfile(p)||computerTab!=="storage";
+ refreshStoragePanel(a,!id("computer-storage").hidden);
  id("computer-general").hidden=eligible&&computerTab!=="general";
  id("computer-components").hidden=!eligible||computerTab!=="components";
  if(!eligible)id("computer-overview").hidden=true;
- for(const tab of ["general","components"])id("computer-tab-"+tab).setAttribute("aria-pressed",String(computerTab===tab));
+ for(const tab of ["general","components","storage"])id("computer-tab-"+tab).setAttribute("aria-pressed",String(computerTab===tab));
  if(eligible){renderComputerOverview(a);renderComponents();}
 }
 function renderComponents(){
@@ -787,6 +795,7 @@ function componentOpenForm(edit=false){
  id("component-form").hidden=false;
 }
 id("computer-tab-general").onclick=()=>{computerTab="general";hideComponentForms();renderAsset();};
+id("computer-tab-storage").onclick=()=>{computerTab="storage";hideComponentForms();renderAsset();};
 id("computer-tab-components").onclick=()=>{computerTab="components";hideComponentForms();renderAsset();};
 id("component-kind").onchange=()=>{componentSelected=null;hideComponentForms();renderComponents();};
 id("component-add").onclick=()=>componentOpenForm(false);
