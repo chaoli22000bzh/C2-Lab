@@ -1,4 +1,4 @@
-/* Outlook UI shared component v0.9.0. Display and actions only; no transport or validation rules. */
+/* Outlook UI shared component v0.9.1. Display and actions only; no transport or validation rules. */
 export function mountOutlook(host, options = {}) {
   if (!(host instanceof HTMLElement)) throw new TypeError('Outlook: host missing');
   const callbacks = options.callbacks || {};
@@ -18,6 +18,8 @@ export function mountOutlook(host, options = {}) {
   const copyAttachments = value => Array.isArray(value)?value.map(a=>({name:a.name,...(a.type===undefined?{}:{type:a.type}),...(a.size===undefined?{}:{size:a.size})})):[];
   const validAttachments = value => value===undefined || (Array.isArray(value)&&value.length<=100&&value.every(a=>a&&typeof a==="object"&&!Array.isArray(a)&&Object.keys(a).every(k=>["name","type","size"].includes(k))&&typeof a.name==="string"&&a.name.trim()&&a.name.length<=255&&!/[\\/\x00-\x1f]/.test(a.name)&&(a.type===undefined||typeof a.type==="string"&&a.type.length<=100)&&(a.size===undefined||Number.isSafeInteger(a.size)&&a.size>=0)));
   let attachmentChoices=null;
+  // Origin keys are compose-only; no storage identifiers enter the mail payload.
+  const attachmentOriginKey = a => String(a.originKey??a.label??a.name).toLowerCase();
   let attachmentPreview=null;
   let accountNoticeTimer=null;
   let destroyed=false;
@@ -234,7 +236,7 @@ export function mountOutlook(host, options = {}) {
     setTimeout(()=>{if(!root.querySelector('.ou-recipient-field')?.contains(document.activeElement))hideContactSuggestions();},0);
   });
   function captureCompose(){const form=root.querySelector('#ou-compose-form');if(form)state.compose={...state.compose,...Object.fromEntries(new FormData(form))};}
-  function openCompose(d=null){if(state.composeOpen)saveDraft();state.compose=d?{fromAccountId:d.fromAccountId||d.accountId||state.activeId,to:d.to||'',subject:d.subject||'',body:d.body||'',attachments:copyAttachments(d.attachments)}:{fromAccountId:state.activeId,to:'',subject:'',body:'',attachments:[]};attachmentChoices=null;state.draftId=d?.id||null;state.composeOpen=true;state.result=null;}
+  function openCompose(d=null){if(state.composeOpen)saveDraft();state.compose=d?{fromAccountId:d.fromAccountId||d.accountId||state.activeId,to:d.to||'',subject:d.subject||'',body:d.body||'',attachments:copyAttachments(d.attachments),attachmentOrigins:Array.isArray(d.attachmentOrigins)?[...d.attachmentOrigins]:copyAttachments(d.attachments).map(()=>null)}:{fromAccountId:state.activeId,to:'',subject:'',body:'',attachments:[],attachmentOrigins:[]};attachmentChoices=null;state.draftId=d?.id||null;state.composeOpen=true;state.result=null;}
   function saveDraft(){captureCompose();const d=state.compose;if(!d.to.trim()&&!d.subject.trim()&&!d.body.trim()&&!d.attachments?.length)return;const sender=state.accounts.find(a=>a.id===d.fromAccountId)||state.accounts.find(a=>a.id===state.activeId);if(!sender)return;let item=state.messages.find(m=>m.id===state.draftId&&m.folder==='drafts');if(!item){item={id:'draft-'+Date.now()+'-'+(++state.sendSeq),folder:'drafts',localDraft:true};state.messages.unshift(item);state.draftId=item.id;}Object.assign(item,d,{from:sender.email,accountId:sender.id,accountEmail:sender.email,date:'Brouillon'});emit('onDraftSave',{...d,id:item.id,accountId:sender.id,accountEmail:sender.email});}
   root.addEventListener('error',e=>{if(!e.target.matches('.ou-avatar-photo'))return;const img=e.target;if(avatar.initials){img.replaceWith(document.createTextNode(avatar.initials));return;}if(avatar.fallbackUrl&&img.getAttribute('src')!==avatar.fallbackUrl){img.src=avatar.fallbackUrl;return;}img.replaceWith(document.createTextNode(''));},true);
   root.addEventListener('click',async e=>{
@@ -253,9 +255,9 @@ export function mountOutlook(host, options = {}) {
     if(action==='choose-attachment'||action==='confirm-attachment'||action==='cancel-attachment'||action==='remove-attachment'||action==='preview-draft-attachment'||action==='preview-attachment'||action==='close-attachment-preview'){
       captureCompose();
       if(action==='choose-attachment'&&!state.sending){try{const files=await emit('listAttachmentFiles');attachmentChoices=(Array.isArray(files)?files:[]).filter(a=>validAttachments(copyAttachments([a])));}catch{attachmentChoices=[];}}
-      if(action==='confirm-attachment'&&!state.sending){const chosen=attachmentChoices?.[Number(root.querySelector('#ou-attachment-file')?.value)];if(chosen&&state.compose.attachments.length<100)state.compose.attachments=[...state.compose.attachments,...copyAttachments([chosen])];attachmentChoices=null;}
+      if(action==='confirm-attachment'&&!state.sending){const chosen=attachmentChoices?.[Number(root.querySelector('#ou-attachment-file')?.value)];if(chosen){const key=attachmentOriginKey(chosen);const origins=state.compose.attachmentOrigins||[];if(origins.includes(key)){state.result={success:false,message:'Ce fichier est déjà joint au message.'};}else if(state.compose.attachments.length<100){state.compose.attachments=[...state.compose.attachments,...copyAttachments([chosen])];state.compose.attachmentOrigins=[...origins,key];state.result=null;}}attachmentChoices=null;}
       if(action==='cancel-attachment')attachmentChoices=null;
-      if(action==='remove-attachment'&&!state.sending)state.compose.attachments=state.compose.attachments.filter((_,i)=>i!==Number(act.dataset.index));
+      if(action==='remove-attachment'&&!state.sending){const index=Number(act.dataset.index);state.compose.attachments=state.compose.attachments.filter((_,i)=>i!==index);state.compose.attachmentOrigins=(state.compose.attachmentOrigins||[]).filter((_,i)=>i!==index);state.result=null;}
       if(action==='preview-attachment'||action==='preview-draft-attachment'){const msg=state.messages.find(m=>m.id===state.selected&&belongsTo(m,activeAccount()));const a=(action==='preview-attachment'?msg?.attachments:state.compose.attachments)?.[Number(act.dataset.index)];if(a){attachmentPreview={...a};emit('onOpenAttachment',{attachment:{...a}});}}
       if(action==='close-attachment-preview')attachmentPreview=null;
       render();return;
@@ -304,7 +306,7 @@ export function mountOutlook(host, options = {}) {
       }else renderSettingsAtCurrentPosition();
     }
     if(e.target.id==='ou-compose-form'){
-      e.preventDefault();if(state.sending)return;captureCompose();const message={...state.compose};const sender=state.accounts.find(a=>a.id===message.fromAccountId);if(!sender){state.result={success:false,message:'Sélectionnez un compte expéditeur valide.'};render();return;}state.sending=true;state.result={message:'Envoi en cours…'};const seq=++state.sendSeq;render();
+      e.preventDefault();if(state.sending)return;captureCompose();const {attachmentOrigins:unusedOrigins,...message}=state.compose;const sender=state.accounts.find(a=>a.id===message.fromAccountId);if(!sender){state.result={success:false,message:'Sélectionnez un compte expéditeur valide.'};render();return;}state.sending=true;state.result={message:'Envoi en cours…'};const seq=++state.sendSeq;render();
       try{const result=await emit('onSend',{...message,accountId:sender.id,accountEmail:sender.email,from:sender.email});if(seq!==state.sendSeq)return;state.result=result||{success:false,message:'Envoi impossible.'};if(result?.success){if(state.draftId)state.messages=state.messages.filter(m=>m.id!==state.draftId);if(!externalMessageStore){state.messages.unshift({id:'sent-'+seq,folder:'sent',from:sender.email,accountId:sender.id,accountEmail:sender.email,...message,read:false,date:new Date().toISOString()});
           if(result.delivered===true){
             const recipients=String(message.to||'').split(/[;,]/).map(x=>x.trim().toLowerCase());

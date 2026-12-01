@@ -34,7 +34,7 @@ document.getElementById("domain-form").addEventListener("submit",event=>{
 const assetId="pc-mail";
 function newStorage(){return createStorageCore({spaces:[{id:"mail-local",name:"Documents",type:"local",files:["rapport.pdf","inventaire.txt","photo.jpg"]}],mounts:[{spaceId:"mail-local",assetId,letter:"C:",portId:null}]});}
 let storage=newStorage();
-function listAttachmentFiles(){return storage.listReaders(assetId).filter(r=>r.available).flatMap(r=>{const result=storage.listFiles({assetId,letter:r.letter});return result.success?result.files.map(name=>({name,label:r.letter+" "+r.name+" / "+name,...(/\.pdf$/i.test(name)?{type:"application/pdf"}:{})})):[];});}
+function listAttachmentFiles(){return storage.listReaders(assetId).filter(r=>r.available).flatMap(r=>{const result=storage.listFiles({assetId,letter:r.letter});return result.success?result.files.map(name=>({name,originKey:JSON.stringify([r.spaceId,name.toLowerCase()]),label:r.letter+" "+r.name+" / "+name,...(/\.pdf$/i.test(name)?{type:"application/pdf"}:{})})):[];});}
 let engine=createMailEngine(scenario),bridge=connectMailOutlook(host,scenario,{engine,listAttachmentFiles});
 function paint(){
   table.replaceChildren();
