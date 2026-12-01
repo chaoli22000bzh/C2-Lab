@@ -1,4 +1,4 @@
-/* Outlook UI shared component v0.9.2. Display and actions only; no transport or validation rules. */
+/* Outlook UI shared component v0.9.3. Display and actions only; no transport or validation rules. */
 export function mountOutlook(host, options = {}) {
   if (!(host instanceof HTMLElement)) throw new TypeError('Outlook: host missing');
   const callbacks = options.callbacks || {};
@@ -14,7 +14,7 @@ export function mountOutlook(host, options = {}) {
   const normalize=(a,i)=>({ ...account,...a,id:a.id||'acct-'+(i+1),incomingUsername:a.incomingUsername??a.username??a.email??'',incomingPassword:a.incomingPassword??a.password??'',smtpAuthMode:a.smtpAuthMode||'same' });
   const accounts=(Array.isArray(options.accounts)?options.accounts:options.account?[options.account]:[account]).map(normalize);
   const blank=()=>({id:null,email:'',type:'imap',incomingHost:'',incomingPort:'993',incomingSecurity:'ssl',outgoingHost:'',outgoingPort:'587',outgoingSecurity:'starttls',incomingUsername:'',incomingPassword:'',outgoingUsername:'',outgoingPassword:'',smtpAuthMode:'same',username:'',password:''});
-  const state = {view:'mail',folder:'inbox',configOpen:false,composeOpen:false,accountMenuOpen:false,mobileFoldersOpen:false,accounts,activeId:accounts[0]?.id||null,account:accounts[0]||blank(),adding:accounts.length===0,messages:(options.messages||[]).map(x=>({...x,accountId:x.accountId||accounts[0]?.id||'acct-1'})),selected:null,result:null,accountNotice:null,testing:false,testSeq:0,sending:false,sendSeq:0,compose:{fromAccountId:accounts[0]?.id||null,to:'',subject:'',body:''},draftId:null,settingsTab:'accounts',deleteConfirm:false,contacts:(options.contacts||[{name:'Camille KOENIG',email:'camille.koenig@entreprise.fr'},{name:'Sophie MARTIN',email:'sophie.martin@entreprise.fr'}]).map(x=>({...x})),calendarItems:(options.calendarItems||[{title:'Réunion équipe',day:1,time:'09:30'},{title:'Suivi SAV',day:3,time:'14:00',shared:true}]).map(x=>({...x}))};
+  const state = {view:'mail',folder:'inbox',configOpen:false,composeOpen:false,accountMenuOpen:false,mobileFoldersOpen:false,accounts,activeId:accounts[0]?.id||null,account:accounts[0]||blank(),adding:accounts.length===0,messages:(options.messages||[]).map(x=>({...x,accountId:x.accountId||accounts[0]?.id||'acct-1'})),selected:null,result:null,accountNotice:null,testing:false,testSeq:0,sending:false,sendSeq:0,compose:{fromAccountId:accounts[0]?.id||null,to:'',subject:'',body:''},draftId:null,settingsTab:'accounts',deleteConfirm:false,contacts:(options.contacts||[]).map(x=>({...x})),calendarItems:(options.calendarItems||[{title:'Réunion équipe',day:1,time:'09:30'},{title:'Suivi SAV',day:3,time:'14:00',shared:true}]).map(x=>({...x}))};
   const copyAttachments = value => Array.isArray(value)?value.map(a=>({name:a.name,...(a.type===undefined?{}:{type:a.type}),...(a.size===undefined?{}:{size:a.size})})):[];
   const validAttachments = value => value===undefined || (Array.isArray(value)&&value.length<=100&&value.every(a=>a&&typeof a==="object"&&!Array.isArray(a)&&Object.keys(a).every(k=>["name","type","size"].includes(k))&&typeof a.name==="string"&&a.name.trim()&&a.name.length<=255&&!/[\\/\x00-\x1f]/.test(a.name)&&(a.type===undefined||typeof a.type==="string"&&a.type.length<=100)&&(a.size===undefined||Number.isSafeInteger(a.size)&&a.size>=0)));
   let attachmentChoices=null;
@@ -93,7 +93,7 @@ export function mountOutlook(host, options = {}) {
     <article class="ou-reading">${selected?`<button type="button" class="ou-mobile-back" data-action="mobile-back">← &nbsp; Messages</button><h2>${esc(selected.subject)}</h2><div class="ou-from"><div class="ou-initial">${esc((selected.from||'?').slice(0,1).toUpperCase())}</div><div><b>${esc(selected.from)}</b><small>À : ${esc(selected.to||state.account.email)}</small></div></div>${attachmentList(selected.attachments)}<div class="ou-letter">${esc(selected.body||'').replace(/\n/g,'<br>')}</div><div class="ou-reading-actions"><button class="ou-reply" data-action="reply">↶ &nbsp; Répondre</button><button class="ou-reply" data-action="forward">↪ &nbsp; Transférer</button></div>`:'<div class="ou-placeholder">Sélectionnez un élément pour le lire.</div>'}</article>`;
   }
   function calendarHtml(){const days=['lun.','mar.','mer.','jeu.','ven.'];return `<aside class="ou-folders"><div class="ou-folder-title">Calendriers</div><label class="ou-check"><input type="checkbox" checked disabled> Mon calendrier</label><label class="ou-check"><input type="checkbox" checked disabled> Équipe SAV</label></aside><section class="ou-other"><div class="ou-headline"><h2>Calendrier</h2><span>Semaine</span></div><div class="ou-cal">${days.map(d=>`<div>${d}</div>`).join('')}${days.map((_,day)=>`<section>${state.calendarItems.filter(x=>Number(x.day)===day).map(x=>`<span class="${x.shared?'shared':''}">${esc(x.title)}<br>${esc(x.time||x.start||'')}</span>`).join('')}</section>`).join('')}</div></section>`;}
-  function peopleHtml(){return `<aside class="ou-folders"><div class="ou-folder-title">Contacts</div><div class="ou-folder selected">Vos contacts</div><div class="ou-folder">Annuaire</div></aside><section class="ou-other"><div class="ou-headline"><h2>Personnes</h2></div>${state.contacts.map(c=>`<div class="ou-person"><div class="ou-initial">${esc((c.name||'?').slice(0,1))}</div><div><b>${esc(c.name)}</b><small>${esc(c.email)}</small></div></div>`).join('')}</section>`;}
+  function peopleHtml(){return `<aside class="ou-folders"><div class="ou-folder-title">Contacts</div><div class="ou-folder selected">Vos contacts</div><div class="ou-folder">Annuaire</div></aside><section class="ou-other"><div class="ou-headline"><h2>Personnes</h2></div>${knownContacts().map(c=>`<div class="ou-person"><div class="ou-initial">${esc((c.name||'?').slice(0,1))}</div><div><b>${esc(c.name)}</b><small>${esc(c.email)}</small></div></div>`).join('')}</section>`;}
   function settingsHtml(){
  const a=state.account,m365=a.type==='m365';
  const field=(label,name,type='text')=>`<label class="ou-field">${label}<input name="${name}" type="${type}" value="${esc(a[name])}" autocomplete="off"></label>`;
@@ -162,10 +162,33 @@ export function mountOutlook(host, options = {}) {
   function startAccount(){captureAccountFields();state.account=blank();state.adding=true;state.deleteConfirm=false;state.result=null;state.testSeq++;state.testing=false;}
   // Carnet de contacts partagé : suggestions locales pendant la rédaction.
   // Les destinataires saisis librement restent acceptés.
+  function knownContacts(accountId=null){
+    const map=new Map();
+    function add(email,name){
+      const address=String(email||'').trim();
+      if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(address))return;
+      const key=normEmail(address);
+      if(!map.has(key))map.set(key,{name:String(name||address),email:address});
+      else if(name&&map.get(key).name===map.get(key).email)map.get(key).name=String(name);
+    }
+    function addAddress(value){
+      const raw=String(value||'').trim(), match=raw.match(/^(.*?)\s*<([^<>]+)>$/);
+      if(match)add(match[2],match[1].trim().replace(/^"|"$/g,''));
+      else add(raw);
+    }
+    for(const c of state.contacts)add(c.email,c.name);
+    for(const a of state.accounts)add(a.email,a.name||a.displayName);
+    for(const m of state.messages){
+      if(!state.accounts.some(a=>belongsTo(m,a)&&(!accountId||a.id===accountId)))continue;
+      if((m.folder||'inbox')==='inbox')addAddress(m.from);
+      if(m.folder==='sent')for(const address of String(m.to||'').split(/[;,]/))addAddress(address);
+    }
+    return [...map.values()].sort((a,b)=>a.email.localeCompare(b.email,'fr'));
+  }
   function contactMatches(value){
     const token=String(value||'').split(/[;,]/).pop().trim().toLocaleLowerCase('fr');
     if(!token)return [];
-    return state.contacts.filter(c=>String(c.name||'').toLocaleLowerCase('fr').includes(token)||
+    return knownContacts().filter(c=>String(c.name||'').toLocaleLowerCase('fr').includes(token)||
       String(c.email||'').toLocaleLowerCase('fr').includes(token)).slice(0,8);
   }
   function hideContactSuggestions(){
@@ -183,7 +206,7 @@ export function mountOutlook(host, options = {}) {
     matches.forEach((contact,index)=>{
       const choice=document.createElement('button');
       choice.type='button';choice.className='ou-contact-suggestion';
-      choice.dataset.contactIndex=String(state.contacts.indexOf(contact));
+      choice.dataset.contactEmail=contact.email;
       choice.id='ou-contact-option-'+index;
       choice.setAttribute('role','option');
       const name=document.createElement('strong'),mail=document.createElement('small');
@@ -194,8 +217,8 @@ export function mountOutlook(host, options = {}) {
     list.hidden=!matches.length;
     input.setAttribute('aria-expanded',String(matches.length>0));
   }
-  function chooseContact(index){
-    const contact=state.contacts[index];
+  function chooseContact(email){
+    const contact=knownContacts().find(c=>normEmail(c.email)===normEmail(email));
     const input=root.querySelector('#ou-to');
     if(!contact||!input)return;
     // Remplacer uniquement la dernière adresse en cours de saisie.
@@ -239,7 +262,7 @@ export function mountOutlook(host, options = {}) {
   root.addEventListener('error',e=>{if(!e.target.matches('.ou-avatar-photo'))return;const img=e.target;if(avatar.initials){img.replaceWith(document.createTextNode(avatar.initials));return;}if(avatar.fallbackUrl&&img.getAttribute('src')!==avatar.fallbackUrl){img.src=avatar.fallbackUrl;return;}img.replaceWith(document.createTextNode(''));},true);
   root.addEventListener('click',async e=>{
     const suggestion=e.target.closest('.ou-contact-suggestion');
-    if(suggestion){chooseContact(Number(suggestion.dataset.contactIndex));return;}
+    if(suggestion){chooseContact(suggestion.dataset.contactEmail);return;}
     if(!e.target.closest('.ou-recipient-field'))hideContactSuggestions();
     const view=e.target.closest('[data-view]');if(view){state.accountMenuOpen=false;captureAccountFields();if(state.composeOpen)saveDraft();state.view=view.dataset.view;state.configOpen=false;state.composeOpen=false;render();return;}
     const accountFolder=e.target.closest('[data-account-folder]');if(accountFolder){const id=accountFolder.dataset.accountFolder;if(id!==state.activeId)switchAccount(id);else if(state.composeOpen){saveDraft();state.composeOpen=false;}state.folder=accountFolder.dataset.targetFolder;state.selected=null;state.mobileFoldersOpen=false;render();return;}
@@ -323,5 +346,5 @@ export function mountOutlook(host, options = {}) {
     if(e.target.form?.id==='ou-account'){captureAccountFields();state.testSeq++;state.testing=false;if(['type','smtpAuthMode','incomingSecurity','outgoingSecurity'].includes(e.target.name)){if(['type','incomingSecurity'].includes(e.target.name)&&['pop3','imap'].includes(state.account.type)&&(!state.account.incomingPort.trim()||standardIncomingPorts.has(state.account.incomingPort.trim())))state.account.incomingPort=defaultIncomingPort(state.account.type,state.account.incomingSecurity);if(e.target.name==='outgoingSecurity'&&(!state.account.outgoingPort.trim()||standardOutgoingPorts.has(state.account.outgoingPort.trim())))state.account.outgoingPort=defaultOutgoingPort(state.account.outgoingSecurity);state.result=null;renderSettingsAtCurrentPosition();}else if(state.result){state.result=null;const status=root.querySelector('.ou-result');if(status){status.textContent='';status.className='ou-result';}}}
   });
   function update(patch={}){captureCompose();if(patch.avatar)Object.assign(avatar,patch.avatar);if(patch.account){state.testSeq++;state.testing=false;}if(patch.account)state.account={...state.account,...patch.account};if(patch.messages){const localDrafts=externalMessageStore?state.messages.filter(m=>m.folder==='drafts'&&m.localDraft):[];const external=patch.messages.map(x=>({...x}));const ids=new Set(external.map(m=>m.id));state.messages=external.concat(localDrafts.filter(m=>!ids.has(m.id)));}if(patch.result)state.result=patch.result;render();}
-  render();return {update,destroy(){destroyed=true;clearAccountNotice();root.remove()},getAccount(){return {...state.account}},getAccounts(){return state.accounts.map(a=>({...a}))},getMessages(){return state.messages.map(m=>({...m}))},getContacts(){return state.contacts.map(c=>({...c}))},getCalendarItems(){return state.calendarItems.map(c=>({...c}))}};
+  render();return {update,destroy(){destroyed=true;clearAccountNotice();root.remove()},getAccount(){return {...state.account}},getAccounts(){return state.accounts.map(a=>({...a}))},getMessages(){return state.messages.map(m=>({...m}))},getContacts(){return knownContacts().map(c=>({...c}))},getCalendarItems(){return state.calendarItems.map(c=>({...c}))}};
 }
