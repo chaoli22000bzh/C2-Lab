@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : photocopieur multifonction couleur V1.9.1</title>
-<link rel="stylesheet" href="../shared-ui/v1/outlook.css"><link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
-<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.9.1">
+<title>R2D3 : photocopieur multifonction couleur V1.9.2</title>
+<link rel="stylesheet" href="../shared-ui/v1/outlook.css"><link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.2">
+<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.9.2">
 <style>
 :root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
@@ -14,32 +14,32 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 .controls button{cursor:pointer;border-radius:7px;padding:8px 11px;background:#176b9f;border:0;color:#fff;font:inherit}
 .controls small{color:var(--fg);font-size:12px}
 #save-result{font-weight:600}
-</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.9.1"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
-<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.9.1</h1>
+</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.9.2"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
+<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.9.2</h1>
 <p>Un actif réseau, deux fonctions : impression partagée et numérisation vers clé USB, SMB, SMTP ou Cloud</p></header>
 <main>
 <div class="controls"><button type="button" id="save-restore">Tester sauvegarde / restauration</button>
 <button type="button" id="restart">Nouvelle séance</button>
 <small>Les documents numérisés sont des références fictives ; aucun fichier réel.</small>
 <span id="save-result" role="status" aria-live="polite"></span></div>
-<div id="mfc-ui"></div>
+<div id="mfc-ui"></div><section class="controls" style="display:block"><h2>Service Cloud simulé</h2><p>URL HTTPS : <code>https://cloud.cybernet.example</code> <button type="button" data-copy="https://cloud.cybernet.example">Copier</button></p><p>Julie : <code>jmartin@example.test</code> <button type="button" data-copy="jmartin@example.test">Copier</button> / <code>demo-julie</code> <button type="button" data-copy="demo-julie">Copier</button></p><p>Pierre : <code>pdupont@example.test</code> <button type="button" data-copy="pdupont@example.test">Copier</button> / <code>demo-pierre</code> <button type="button" data-copy="demo-pierre">Copier</button></p><label><input id="cloud-link" type="checkbox" checked> Liaison Cloud active</label> <label><input id="cloud-dns" type="checkbox" checked> DNS actif</label> <label><input id="cloud-https" type="checkbox" checked> HTTPS actif</label> <label><input id="cloud-service" type="checkbox" checked> Service Cloud actif</label><h3>Consultation depuis PC-01</h3><div id="cloud-pc-login"></div><p id="cloud-pc-files" role="status"></p></section>
 <section class="controls" style="display:block" aria-label="Ordinateur PC-01"><h2 style="font-size:18px;margin:0 0 8px">PC-01</h2><div id="pc-usb-ui"></div></section>
-<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><div class="controls" style="padding:8px;margin:8px 0"><strong>Incidents réseau SMB</strong><label><input id="mfc-link" type="checkbox" checked> Ethernet MFC branché</label><label><input id="server-link" type="checkbox" checked> Ethernet serveur branché</label><label><input id="smb-service" type="checkbox" checked> Service SMB actif</label><span id="network-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section><section class="controls" style="display:block"><h2>SRV-MAIL | 192.168.10.50</h2><p>Compte technique : scan@cybernet.fr / scan2026 ; destinataire : technicien@cybernet.fr / demo2026. Serveur SMTP : smtp.cybernet.fr, port 587, STARTTLS.</p><label><input id="smtp-service" type="checkbox" checked> Service SMTP actif</label></section><section id="mail-outlook" aria-label="Outlook du technicien"></section><section class="controls" style="display:block"><h2>Service Cloud simulé</h2><p>URL HTTPS : <code>https://cloud.cybernet.example</code> <button type="button" data-copy="https://cloud.cybernet.example">Copier</button></p><p>Julie : <code>jmartin@example.test</code> <button type="button" data-copy="jmartin@example.test">Copier</button> / <code>demo-julie</code> <button type="button" data-copy="demo-julie">Copier</button></p><p>Pierre : <code>pdupont@example.test</code> <button type="button" data-copy="pdupont@example.test">Copier</button> / <code>demo-pierre</code> <button type="button" data-copy="demo-pierre">Copier</button></p><label><input id="cloud-link" type="checkbox" checked> Liaison Cloud active</label> <label><input id="cloud-dns" type="checkbox" checked> DNS actif</label> <label><input id="cloud-https" type="checkbox" checked> HTTPS actif</label> <label><input id="cloud-service" type="checkbox" checked> Service Cloud actif</label><h3>Consultation depuis PC-01</h3><div id="cloud-pc-login"></div><p id="cloud-pc-files" role="status"></p></section></main>
+<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><div class="controls" style="padding:8px;margin:8px 0"><strong>Incidents réseau SMB</strong><label><input id="mfc-link" type="checkbox" checked> Ethernet MFC branché</label><label><input id="server-link" type="checkbox" checked> Ethernet serveur branché</label><label><input id="smb-service" type="checkbox" checked> Service SMB actif</label><span id="network-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section><section class="controls" style="display:block"><h2>SRV-MAIL | 192.168.10.50</h2><p>Compte technique : scan@cybernet.fr / scan2026 ; destinataire : technicien@cybernet.fr / demo2026. Serveur SMTP : smtp.cybernet.fr, port 587, STARTTLS.</p><label><input id="smtp-service" type="checkbox" checked> Service SMTP actif</label></section><section id="mail-outlook" aria-label="Outlook du technicien"></section></main>
 <script type="module">
 import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile,installDesktopProfile} from "./asset-profiles.js?v=storage-v2-integration-2";
-import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.9.1";
-import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.9.1";
-import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.9.1";
-import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.9.1";
-import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.9.1";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.9.2";
+import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.9.2";
+import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.9.2";
+import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.9.2";
+import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.9.2";
 import * as identityModule from "../identity-access-v1/src/identity-access-core.js?v=919d149a";
 import {mountIdentityLogin} from "../identity-access-v1/src/identity-login-ui-v1.js?v=1.0.2";
-import {createMailEngine,restoreMailEngine} from "./mail-core.js?v=1.9.1";
-import {createSmtpScanClient} from "./smtp-scan-client-v1.js?v=1.9.1";
-import {connectMailOutlook} from "./mail-outlook-adapter.js?v=1.9.1";
+import {createMailEngine,restoreMailEngine} from "./mail-core.js?v=1.9.2";
+import {createSmtpScanClient} from "./smtp-scan-client-v1.js?v=1.9.2";
+import {connectMailOutlook} from "./mail-outlook-adapter.js?v=1.9.2";
 import {listStorageAttachments} from "./storage-attachments-v2.js";
-import {createCloudCore} from "./cloud-core-v1/cloud-core-v1.js?v=1.9.1";
-import {createCloudScanClient,createCloudNetworkObserver} from "./cloud-scan-client-v1.js?v=1.9.1";
+import {createCloudCore} from "./cloud-core-v1/cloud-core-v1.js?v=1.9.2";
+import {createCloudScanClient,createCloudNetworkObserver} from "./cloud-scan-client-v1.js?v=1.9.2";
 let registry,mfcId,pcId,serverId,dcId,ui,pcUi,network,networkScenario,identity,identityScenario,mail,mailBridge,cloud,cloudPc,cloudPcLogin;
 const cloudUrl="https://cloud.cybernet.example";
 const cloudAccounts=[{id:"julie",login:"jmartin@example.test",password:"demo-julie",label:"Julie Martin",enabled:true,folders:[{id:"scan-j",path:"/Numerisations",files:[]}]},{id:"pierre",login:"pdupont@example.test",password:"demo-pierre",label:"Pierre Dupont",enabled:true,folders:[{id:"scan-p",path:"/Numerisations",files:[]}]}];
