@@ -1,22 +1,24 @@
 /* Adaptateur autonome R2D3 / Outlook partagé, sans modifier le composant. */
 import {createMailEngine, restoreMailEngine} from "./mail-core.js";
 import {mountOutlook} from "../shared-ui/v1/outlook.js";
+import {createMailNetworkClient} from "./mail-network-client-v1.js?v=1.0.0";
 
 export function connectMailOutlook(host, scenario, options = {}) {
   let engine = options.engine || createMailEngine(scenario);
   let outlook;
+  const networkClient=typeof options.observeMailNetwork==="function"?createMailNetworkClient({getEngine:()=>engine,observe:options.observeMailNetwork,accounts:options.accounts||[]}):null;
   // Outlook lit directement accountEmail et la date ISO créée par R2D3.
-  const messages = () => engine.getSnapshot().messages;
+  const messages = () => networkClient?networkClient.sync():engine.getSnapshot().messages;
   const sync = () => outlook?.update({messages:messages()});
   const callbacks = {
     listAttachmentFiles: options.listAttachmentFiles,
     onOpenAttachment: options.onOpenAttachment,
     async onTestAccount(account) {
-      const result = engine.validateAccount(account);
+      const result = (networkClient??engine).validateAccount(account);
       return {success:result.success, message:result.message, code:result.code};
     },
     async onSend(mail) {
-      const result=engine.send({
+      const result=(networkClient??engine).send({
         from:mail.from, to:mail.to, subject:mail.subject, body:mail.body, attachments:mail.attachments
       });
       // La mise à jour est effectuée avant que le callback d'envoi se termine :
@@ -25,12 +27,12 @@ export function connectMailOutlook(host, scenario, options = {}) {
       return {success:result.success, message:result.message, code:result.code};
     },
     onMessageRead({id}) {
-      const result=engine.markRead(id);
+      const result=(networkClient??engine).markRead(id);
       // Synchronisation différée pour éviter un render imbriqué dans le click Outlook.
       if(result.success) queueMicrotask(sync);
     },
-    onMessageFolderChange(data){const result=engine.changeMessageFolder(data);if(result.success)sync();return result;},
-    onEmptyTrash(data){const result=engine.emptyTrash(data);if(result.success)sync();return result;},
+    onMessageFolderChange(data){const result=(networkClient??engine).changeMessageFolder(data);if(result.success)sync();return result;},
+    onEmptyTrash(data){const result=(networkClient??engine).emptyTrash(data);if(result.success)sync();return result;},
     onAccountAdded(){queueMicrotask(sync);},
     async onRestoreArchive({accountEmail,archive}) {
       const norm=x=>String(x||'').trim().toLowerCase();
@@ -38,6 +40,7 @@ export function connectMailOutlook(host, scenario, options = {}) {
         return {success:false,message:'Le compte de la sauvegarde ne correspond pas au compte choisi.'};
       // Build the next R2D3 state off-line. Never modify the live engine until
       // the entire import has passed validation by restoreMailEngine.
+      if(networkClient){const access=networkClient.canRestore(accountEmail);if(!access.success)return access;}
       const before=engine.exportState();
       const next=JSON.parse(JSON.stringify(before));
       const identity=m=>JSON.stringify([m.originalFolder||m.folder||'inbox',norm(m.from),norm(m.to),m.subject||'',m.body||'',m.date||'',m.attachments||[]]);
@@ -77,7 +80,7 @@ export function connectMailOutlook(host, scenario, options = {}) {
     callbacks
   });
   function inject(message) {const result=engine.receive(message);if(result.success)sync();return result;}
-  function failure(name, enabled) {return engine.setFailure(name,enabled);}
+  function failure(name, enabled) {const r=engine.setFailure(name,enabled);if(networkClient&&r.success)sync();return r;}
   function reset() {
     // L'interface Outlook est recréée pour éviter les comptes orphelins.
     outlook.destroy();
