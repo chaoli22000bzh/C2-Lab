@@ -31,6 +31,7 @@ test("TRANS-06 : MFC USB, explorateur, pièce jointe Mail Core, coupure et resta
  const registry=createAssetRegistry(),p=installDesktopProfile(registry).profile,m=installColorMfcProfile(registry).profile;
  registry.addPortGroup(p.id,{type:"usb-a",prefix:"USB",start:1,count:1});
  registry.addPortGroup(m.id,{type:"usb-a",prefix:"USB",start:1,count:1});
+ assert.ok(registry.addPortGroup(p.id,{type:"ethernet-rj45",prefix:"NIC",start:1,count:1}).success);
  const pc=registry.createAsset(p.id,{name:"PC"}).asset,mfc=registry.createAsset(m.id,{name:"MFC"}).asset;
  const serverProfile=registry.createProfile("Serveur Ethernet").profile;
  assert.ok(registry.addPortGroup(serverProfile.id,{type:"ethernet-rj45",prefix:"NIC",start:1,count:1}).success);
