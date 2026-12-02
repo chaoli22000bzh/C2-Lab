@@ -38,13 +38,13 @@ function remoteFixture(printer=false){
 }
 
 
-function siteFixture(printer=false){
+function siteFixture(printer=false,scanner=false){
  const registry=createAssetRegistry();
  const a=createRouter(registry,{name:"SITE-A"}).asset;
  const b=createRouter(registry,{name:"SITE-B"}).asset;
  const profile=registry.createProfile("PC VPN RJ45").profile;
  assert.ok(registry.addPortGroup(profile.id,{type:"ethernet-rj45",prefix:"NIC",start:1,count:1}).success);
- const pcA=registry.createAsset(profile.id,{name:"PC-A"}).asset;
+ const pcA=registry.createAsset(profile.id,{name:scanner?"MFC-A":"PC-A"}).asset;
  const pcB=registry.createAsset(printer?installMonochromePrinterProfile(registry).profile.id:profile.id,{name:"PC-B"}).asset;
  const ports={aw:a.ports[0].id,al:a.ports[1].id,bw:b.ports[0].id,bl:b.ports[1].id};
  const cable=(x,y)=>{
@@ -73,7 +73,7 @@ function siteFixture(printer=false){
 
 export function createLab(mode,service){
  const printer=service==="print",nomad=mode==="remote";
- const f=nomad?remoteFixture(printer):siteFixture(printer);
+ const f=nomad?remoteFixture(printer):siteFixture(printer,service==="scanner");
  f.configure();
  const source=nomad?f.nomad:f.pcA,target=nomad?f.server:f.pcB;
  const h=createIpReachability({registry:f.registry});
@@ -87,7 +87,7 @@ export function createLab(mode,service){
   // Local server account avoids inventing a domain controller on a separate link.
   const account=(id,ownerId,login)=>({id,kind:"local",ownerId,login,displayName:login,enabled:true,locked:false,credentialRevision:0,ouId:null});
   const scenario={format:"identity-access-scenario",schemaVersion:1,state:{format:"identity-access-state",schemaVersion:1,revision:0,nextIds:{account:2,group:0,folder:1,file:1,share:1,session:1,profile:1,driveRule:0,ou:0},domain:null,machineMemberships:[],organizationalUnits:[],accounts:[account("account-1",source.id,"Julie"),account("account-2",target.id,"Julie")],groups:[],groupMemberships:[],administratorAssignments:[],folders:[{id:"folder-1",machineId:target.id,parentId:null,name:"Comptabilite",inheritanceEnabled:true,acl:[{principalId:"account-2",level:"write",inheritable:true}]}],files:[{id:"file-1",folderId:"folder-1",name:"Budget.txt",content:"Budget fictif"}],shares:[{id:"share-1",machineId:target.id,folderId:"folder-1",name:"Comptabilite",acl:[{principalId:"account-2",level:"write",inheritable:false}]}],sessions:[{id:"session-1",machineId:source.id,accountId:"account-1",kind:"local",active:true,profileId:"profile-1",mappedDrives:[]}],profiles:[{id:"profile-1",machineId:source.id,accountId:"account-1"}],driveMappingRules:[]}};
-  identity=createIdentityAccessEngine({scenario,host:createR2D3IdentityHost({assetRegistry:f.registry,networkEngine:network,assetToNetworkId:mapping,assetKinds:{[source.id]:"computer",[target.id]:"server"}})});
+  identity=createIdentityAccessEngine({scenario,host:createR2D3IdentityHost({assetRegistry:f.registry,networkEngine:network,assetToNetworkId:mapping,assetKinds:{[source.id]:service==="scanner"?"mfc":"computer",[target.id]:"server"}})});
  }
  const unc="\\\\"+f.addresses[target.id].address+"\\Comptabilite";
  const scanner=identity?createSmbScanClient({engine:identity,sourceMachineId:source.id,resolveServer:n=>n===f.addresses[target.id].address?target.id:null,resolveCredential:({machineId,login,password})=>machineId===target.id&&login==="Julie"&&password==="demo"?{accountId:"account-2",credentialRevision:0}:null}):null;
