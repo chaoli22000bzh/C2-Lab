@@ -6,6 +6,10 @@ on:
       - 'tests/cabling-*.test.mjs'
       - 'tests/profile-capabilities.test.mjs'
       - 'tests/storage-attachments-v2.test.mjs'
+      - 'r2d3-v1/displaydns-format.test.mjs'
+      - 'r2d3-v1/nslookup-display.test.mjs'
+      - 'shared-ui/v1/dns-cache-commands.js'
+      - 'shared-ui/v1/nslookup.js'
       - 'r2d3-v1/storage-*.js'
       - 'r2d3-v1/mail-*.js'
       - 'r2d3-v1/scan-service-v1.js'
@@ -14,8 +18,15 @@ on:
       - 'r2d3-v1/asset-profiles.js'
   pull_request:
     paths:
+      - 'tests/cabling-*.test.mjs'
+      - 'tests/profile-capabilities.test.mjs'
+      - 'shared-ui/v1/cabling-*.js'
+      - 'r2d3-v1/asset-profiles.js'
       - '.github/workflows/node-cabling.yml'
       - 'tests/storage-attachments-v2.test.mjs'
+      - 'r2d3-v1/*dns*.test.mjs'
+      - 'shared-ui/v1/dns-cache-commands.js'
+      - 'shared-ui/v1/nslookup.js'
       - 'r2d3-v1/storage-*.js'
       - 'r2d3-v1/mail-*.js'
       - 'r2d3-v1/scan-service-v1.js'
@@ -30,4 +41,4 @@ jobs:
         with:
           node-version: '22'
       - name: Exécuter les tests de câblage
-        run: node --test tests/cabling-visual.test.mjs tests/cabling-interactive.test.mjs tests/cabling-frontpanel.test.mjs tests/profile-capabilities.test.mjs tests/storage-attachments-v2.test.mjs
+        run: node --test r2d3-v1/displaydns-format.test.mjs r2d3-v1/nslookup-display.test.mjs tests/cabling-visual.test.mjs tests/cabling-interactive.test.mjs tests/cabling-frontpanel.test.mjs tests/profile-capabilities.test.mjs tests/storage-attachments-v2.test.mjs
