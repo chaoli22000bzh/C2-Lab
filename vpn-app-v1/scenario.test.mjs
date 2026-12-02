@@ -37,7 +37,7 @@ for(const mode of ["remote","site"])test(mode+" : ouvrir et lire le partage UNC,
 });
 
 test("site : dépôt SMB scanner réel, coupure, reprise et absence de doublon",()=>{
- const lab=createLab("site","smb"),client=lab.scanner,path=lab.unc;
+ const lab=createLab("site","scanner"),client=lab.scanner,path=lab.unc;
  assert.equal(client.authenticate({login:"Julie",password:"bad"},path).success,false);
  const auth=client.authenticate({login:"Julie",password:"demo"},path);assert.equal(auth.success,true,JSON.stringify(auth));
  assert.ok(client.depositAuthenticated({path},"scan001.pdf").success);
