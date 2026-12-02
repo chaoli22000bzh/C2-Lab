@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 : photocopieur multifonction couleur V1.8.1</title>
+<title>R2D3 : photocopieur multifonction couleur V1.9.0</title>
 <link rel="stylesheet" href="../shared-ui/v1/outlook.css"><link rel="stylesheet" href="./printer-admin-ui-v1.css?v=1.9.1">
-<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.8.1">
+<link rel="stylesheet" href="./mfc-admin-ui-v1.css?v=1.9.0">
 <style>
 :root{color-scheme:light;--bg:#f0f3f7;--fg:#1d3851;--panel:#fff;--line:#cbd7e3}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121b27;--fg:#e9f1f9;--panel:#203041;--line:#5a7288}}
@@ -14,9 +14,9 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 .controls button{cursor:pointer;border-radius:7px;padding:8px 11px;background:#176b9f;border:0;color:#fff;font:inherit}
 .controls small{color:var(--fg);font-size:12px}
 #save-result{font-weight:600}
-</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.8.1"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
-<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.8.1</h1>
-<p>Un actif réseau, deux fonctions : impression partagée et numérisation vers clé USB, SMB ou SMTP</p></header>
+</style><link rel="stylesheet" href="./storage-explorer-ui-v1.css?v=1.9.0"><link rel="stylesheet" href="../identity-access-v1/src/identity-login-ui-v1.css?v=1.0.2"></head><body>
+<header class="site"><h1>R2D3 : photocopieur multifonction couleur V1.9.0</h1>
+<p>Un actif réseau, deux fonctions : impression partagée et numérisation vers clé USB, SMB, SMTP ou Cloud</p></header>
 <main>
 <div class="controls"><button type="button" id="save-restore">Tester sauvegarde / restauration</button>
 <button type="button" id="restart">Nouvelle séance</button>
@@ -24,21 +24,34 @@ main{max-width:1030px;margin:16px auto;padding:0 15px}
 <span id="save-result" role="status" aria-live="polite"></span></div>
 <div id="mfc-ui"></div>
 <section class="controls" style="display:block" aria-label="Ordinateur PC-01"><h2 style="font-size:18px;margin:0 0 8px">PC-01</h2><div id="pc-usb-ui"></div></section>
-<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><div class="controls" style="padding:8px;margin:8px 0"><strong>Incidents réseau SMB</strong><label><input id="mfc-link" type="checkbox" checked> Ethernet MFC branché</label><label><input id="server-link" type="checkbox" checked> Ethernet serveur branché</label><label><input id="smb-service" type="checkbox" checked> Service SMB actif</label><span id="network-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section><section class="controls" style="display:block"><h2>SRV-MAIL | 192.168.10.50</h2><p>Compte technique : scan@cybernet.fr / scan2026 ; destinataire : technicien@cybernet.fr / demo2026. Serveur SMTP : smtp.cybernet.fr, port 587, STARTTLS.</p><label><input id="smtp-service" type="checkbox" checked> Service SMTP actif</label></section><section id="mail-outlook" aria-label="Outlook du technicien"></section></main>
+<section class="controls" style="display:block"><h2 style="font-size:18px;margin:0 0 8px">SRV-FICHIERS | 192.168.10.40</h2><p>Partages : Comptabilite et RH. Comptes fictifs : CYBERNET\jmartin / julie123 (Comptabilite), CYBERNET\pdupont / pierre123 (RH), SRV-FICHIERS\sbernard / sophie123 (RH).</p><div class="controls" style="padding:8px;margin:8px 0"><strong>Groupe DL_Comptabilite_Modification sur RH</strong><label>Partage SMB <select id="rh-share"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><label>NTFS <select id="rh-ntfs"><option value="none">Aucun</option><option value="read">Lecture</option><option value="write">Modification</option></select></label><span id="acl-result" role="status" aria-live="polite"></span></div><div class="controls" style="padding:8px;margin:8px 0"><strong>Incidents réseau SMB</strong><label><input id="mfc-link" type="checkbox" checked> Ethernet MFC branché</label><label><input id="server-link" type="checkbox" checked> Ethernet serveur branché</label><label><input id="smb-service" type="checkbox" checked> Service SMB actif</label><span id="network-result" role="status" aria-live="polite"></span></div><p id="server-files" role="status"></p></section><section class="controls" style="display:block"><h2>SRV-MAIL | 192.168.10.50</h2><p>Compte technique : scan@cybernet.fr / scan2026 ; destinataire : technicien@cybernet.fr / demo2026. Serveur SMTP : smtp.cybernet.fr, port 587, STARTTLS.</p><label><input id="smtp-service" type="checkbox" checked> Service SMTP actif</label></section><section id="mail-outlook" aria-label="Outlook du technicien"></section><section class="controls" style="display:block"><h2>Service Cloud simulé</h2><p>URL HTTPS : <code>https://cloud.cybernet.example</code> <button type="button" data-copy="https://cloud.cybernet.example">Copier</button></p><p>Julie : <code>jmartin@example.test</code> <button type="button" data-copy="jmartin@example.test">Copier</button> / <code>demo-julie</code> <button type="button" data-copy="demo-julie">Copier</button></p><p>Pierre : <code>pdupont@example.test</code> <button type="button" data-copy="pdupont@example.test">Copier</button> / <code>demo-pierre</code> <button type="button" data-copy="demo-pierre">Copier</button></p><label><input id="cloud-link" type="checkbox" checked> Liaison Cloud active</label> <label><input id="cloud-dns" type="checkbox" checked> DNS actif</label> <label><input id="cloud-https" type="checkbox" checked> HTTPS actif</label> <label><input id="cloud-service" type="checkbox" checked> Service Cloud actif</label><h3>Consultation depuis PC-01</h3><div id="cloud-pc-login"></div><p id="cloud-pc-files" role="status"></p></section></main>
 <script type="module">
 import {createAssetRegistry,restoreAssetRegistry,installColorMfcProfile,installDesktopProfile} from "./asset-profiles.js?v=storage-v2-integration-2";
-import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=storage-v2-integration-2";
-import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.8.1";
-import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.8.1";
-import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.8.1";
-import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.8.1";
+import {mountMfcAdmin} from "./mfc-admin-ui-v1.js?v=1.9.0";
+import {mountUsbReader} from "./storage-explorer-ui-v1.js?v=1.9.0";
+import {createEngine,restoreEngine} from "./r2d3-core.js?v=1.9.0";
+import {createR2D3IdentityIntegration} from "./identity-access-host.js?v=1.9.0";
+import {createSmbScanClient} from "./smb-scan-client-v1.js?v=1.9.0";
 import * as identityModule from "../identity-access-v1/src/identity-access-core.js?v=919d149a";
 import {mountIdentityLogin} from "../identity-access-v1/src/identity-login-ui-v1.js?v=1.0.2";
-import {createMailEngine,restoreMailEngine} from "./mail-core.js?v=1.8.1";
-import {createSmtpScanClient} from "./smtp-scan-client-v1.js?v=1.8.1";
-import {connectMailOutlook} from "./mail-outlook-adapter.js?v=1.8.1";
+import {createMailEngine,restoreMailEngine} from "./mail-core.js?v=1.9.0";
+import {createSmtpScanClient} from "./smtp-scan-client-v1.js?v=1.9.0";
+import {connectMailOutlook} from "./mail-outlook-adapter.js?v=1.9.0";
 import {listStorageAttachments} from "./storage-attachments-v2.js";
-let registry,mfcId,pcId,serverId,dcId,ui,pcUi,network,networkScenario,identity,identityScenario,mail,mailBridge;
+import {createCloudCore} from "./cloud-core-v1/cloud-core-v1.js?v=1.9.0";
+import {createCloudScanClient,createCloudNetworkObserver} from "./cloud-scan-client-v1.js?v=1.9.0";
+let registry,mfcId,pcId,serverId,dcId,ui,pcUi,network,networkScenario,identity,identityScenario,mail,mailBridge,cloud,cloudPc,cloudPcLogin;
+const cloudUrl="https://cloud.cybernet.example";
+const cloudAccounts=[{id:"julie",login:"jmartin@example.test",password:"demo-julie",label:"Julie Martin",enabled:true,folders:[{id:"scan-j",path:"/Numerisations",files:[]}]},{id:"pierre",login:"pdupont@example.test",password:"demo-pierre",label:"Pierre Dupont",enabled:true,folders:[{id:"scan-p",path:"/Numerisations",files:[]}]}];
+function renderCloudPc(){const field=document.getElementById("cloud-pc-files");const folders=cloudPc?.listFolders();if(!folders?.success){field.textContent=cloudPc?.getIdentity()?folders?.message:"Connexion utilisateur requise.";return;}field.textContent=folders.folders.map(f=>{const r=cloudPc.listFiles(f.id);return f.path+" : "+(r.success?r.files.join(", ")||"Aucun document":r.message);}).join(" | ");}
+function setupCloud(saved){
+ cloudPcLogin?.destroy();cloudPc?.disconnect();
+ cloud=createCloudCore({service:{url:cloudUrl,enabled:true},accounts:cloudAccounts,saved,observe:createCloudNetworkObserver({networkEngine:network,targetId:"srv-cloud"})});
+ cloudPc=createCloudScanClient({cloudEngine:cloud,sourceId:"pc-01"});
+ cloudPcLogin=mountIdentityLogin({root:document.getElementById("cloud-pc-login"),idleMs:0,authenticate:credentials=>cloudPc.authenticate({...credentials,url:cloudUrl}),disconnect:()=>cloudPc.disconnect(),onChange:renderCloudPc});
+ renderCloudPc();
+}
+document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="Copié";}catch{b.textContent="Copie impossible";}}));
 const mailScenario={accounts:[],mailServer:{domain:"cybernet.fr",imap:{port:"993",security:"ssl"},pop3:{port:"995",security:"ssl"},smtp:{port:"587",security:"starttls"}}};
 const recipientAccount={email:"technicien@cybernet.fr",type:"imap",incomingHost:"imap.cybernet.fr",incomingPort:"993",incomingSecurity:"ssl",incomingUsername:"technicien@cybernet.fr",incomingPassword:"demo2026",outgoingHost:"smtp.cybernet.fr",outgoingPort:"587",outgoingSecurity:"starttls",smtpAuthMode:"same"};
 function setupMail(saved){
@@ -49,7 +62,8 @@ function setupMail(saved){
 }
 function setupNetwork(savedNetwork,savedIdentity){
  const object=(id,kind,name,assetId,address,services)=>({id,kind,name,assetId,ports:[{id:"eth0",type:"rj45"}],config:{ipv4:{interfaceId:"eth0",mode:"static",address,prefix:24},...(services?{applicationServices:services}:{})},runtime:{}});
- networkScenario={format:"r2d3-scenario",schemaVersion:1,scenarioId:"mfc-smb",scenarioVersion:"1.0.0",capabilities:{network:true},objects:[object("pc-01","pc-windows","PC-01",pcId,"192.168.10.10"),object("mfc-01","network-printer","MFC-COULEUR-01",mfcId,"192.168.10.20"),object("srv-files","file-server","SRV-FICHIERS",serverId,"192.168.10.40",{smb:true}),object("dc-01","domain-controller","DC01",dcId,"192.168.10.41",{"ad-ds":true}),object("srv-mail","mail-server","SRV-MAIL",undefined,"192.168.10.50",{smtp:true}),{id:"sw-01",kind:"ethernet-switch",name:"Switch Ethernet",ports:["0","1","2","3","4"].map(id=>({id,type:"rj45"})),config:{},runtime:{}}],links:["pc-01","mfc-01","srv-files","dc-01","srv-mail"].map((id,i)=>({id:"cable-"+id,kind:"ethernet-cable",endpoints:[{objectId:id,portId:"eth0"},{objectId:"sw-01",portId:String(i)}],connected:true}))};
+ networkScenario={format:"r2d3-scenario",schemaVersion:1,scenarioId:"mfc-smb",scenarioVersion:"1.0.0",capabilities:{network:true},objects:[object("pc-01","pc-windows","PC-01",pcId,"192.168.10.10"),object("mfc-01","network-printer","MFC-COULEUR-01",mfcId,"192.168.10.20"),object("srv-files","file-server","SRV-FICHIERS",serverId,"192.168.10.40",{smb:true}),object("dc-01","domain-controller","DC01",dcId,"192.168.10.41",{"ad-ds":true}),object("srv-mail","mail-server","SRV-MAIL",undefined,"192.168.10.50",{smtp:true}),object("srv-cloud","web-server","SRV-CLOUD",undefined,"192.168.10.60",{https:true}),object("srv-dns","dns-server","SRV-DNS",undefined,"192.168.10.53"),{id:"sw-01",kind:"ethernet-switch",name:"Switch Ethernet",ports:["0","1","2","3","4","5","6"].map(id=>({id,type:"rj45"})),config:{},runtime:{}}],links:["pc-01","mfc-01","srv-files","dc-01","srv-mail","srv-cloud","srv-dns"].map((id,i)=>({id:"cable-"+id,kind:"ethernet-cable",endpoints:[{objectId:id,portId:"eth0"},{objectId:"sw-01",portId:String(i)}],connected:true}))};
+ for(const node of networkScenario.objects){if(["pc-01","mfc-01"].includes(node.id))node.config.networkOptions={dns:["192.168.10.53"]};if(node.id==="srv-dns"){node.config.dnsEnabled=true;node.config.dnsZone={domain:"cybernet.example",records:[{name:"cloud.cybernet.example",type:"A",value:"192.168.10.60"}]};}}
  network=savedNetwork?restoreEngine(networkScenario,savedNetwork):createEngine(networkScenario);
  const ace=(principalId,level="write")=>({principalId,level,inheritable:true}),admin=ace("account-2","admin");
  const account=(id,kind,ownerId,login,displayName)=>({id,kind,ownerId,login,displayName,enabled:true,locked:false,credentialRevision:0,ouId:null});
@@ -64,13 +78,17 @@ function changeRights(kind,value){const share=kind==="share",type=kind+(value===
 document.getElementById("rh-share").addEventListener("change",e=>changeRights("share",e.target.value));
 document.getElementById("rh-ntfs").addEventListener("change",e=>changeRights("ntfs",e.target.value));
 let incidentCommandId=0;
-function renderNetworkControls(){const snapshot=network.getSnapshot();document.getElementById("smtp-service").checked=network.query({type:"network.applicationService",targetId:"srv-mail",service:"smtp"}).status==="available";document.getElementById("mfc-link").checked=snapshot.linksById["cable-mfc-01"].connected;document.getElementById("server-link").checked=snapshot.linksById["cable-srv-files"].connected;document.getElementById("smb-service").checked=network.query({type:"network.applicationService",targetId:"srv-files",service:"smb"}).status==="available";}
-function changeNetwork(type,targetId,params){const r=network.dispatch({id:"mfc-incident-"+(++incidentCommandId),commandVersion:1,type,targetId,params});document.getElementById("network-result").textContent=r.status==="applied"?"État réseau modifié.":"Modification refusée : "+r.code;renderNetworkControls();ui.refreshSmbDestinations();}
+function renderNetworkControls(){const snapshot=network.getSnapshot();document.getElementById("cloud-link").checked=snapshot.linksById["cable-srv-cloud"].connected;document.getElementById("cloud-dns").checked=snapshot.objectsById["srv-dns"].config.dnsEnabled;document.getElementById("cloud-https").checked=network.query({type:"network.applicationService",targetId:"srv-cloud",service:"https"}).status==="available";document.getElementById("cloud-service").checked=cloud.exportState().service.enabled;document.getElementById("smtp-service").checked=network.query({type:"network.applicationService",targetId:"srv-mail",service:"smtp"}).status==="available";document.getElementById("mfc-link").checked=snapshot.linksById["cable-mfc-01"].connected;document.getElementById("server-link").checked=snapshot.linksById["cable-srv-files"].connected;document.getElementById("smb-service").checked=network.query({type:"network.applicationService",targetId:"srv-files",service:"smb"}).status==="available";}
+function changeNetwork(type,targetId,params){const r=network.dispatch({id:"mfc-incident-"+(++incidentCommandId),commandVersion:1,type,targetId,params});document.getElementById("network-result").textContent=r.status==="applied"?"État réseau modifié.":"Modification refusée : "+r.code;renderNetworkControls();ui.refreshSmbDestinations();ui.refreshCloudDestinations();renderCloudPc();}
 document.getElementById("mfc-link").addEventListener("change",e=>changeNetwork("network.setLinkConnected","cable-mfc-01",{connected:e.target.checked}));
 document.getElementById("server-link").addEventListener("change",e=>changeNetwork("network.setLinkConnected","cable-srv-files",{connected:e.target.checked}));
 document.getElementById("smb-service").addEventListener("change",e=>changeNetwork("network.setApplicationService","srv-files",{service:"smb",enabled:e.target.checked}));
 document.getElementById("smtp-service").addEventListener("change",e=>changeNetwork("network.setApplicationService","srv-mail",{service:"smtp",enabled:e.target.checked}));
-function mount(savedQueue,savedScan,savedSmbConfig,savedSmtpConfig){
+document.getElementById("cloud-link").addEventListener("change",e=>changeNetwork("network.setLinkConnected","cable-srv-cloud",{connected:e.target.checked}));
+document.getElementById("cloud-dns").addEventListener("change",e=>changeNetwork("dns.setServerEnabled","srv-dns",{enabled:e.target.checked}));
+document.getElementById("cloud-https").addEventListener("change",e=>changeNetwork("network.setApplicationService","srv-cloud",{service:"https",enabled:e.target.checked}));
+document.getElementById("cloud-service").addEventListener("change",e=>{cloud.setServiceEnabled(e.target.checked);ui.refreshCloudDestinations();renderCloudPc();});
+function mount(savedQueue,savedScan,savedSmbConfig,savedSmtpConfig,savedCloudConfig){
  if(pcUi)pcUi.destroy();
  if(ui)ui.destroy();
  const client=createSmbScanClient({engine:identity,sourceMachineId:mfcId,resolveServer:n=>["srv-fichiers","192.168.10.40"].includes(n.toLowerCase())?serverId:null,resolveCredential:({machineId,login,password})=>{
@@ -80,7 +98,9 @@ function mount(savedQueue,savedScan,savedSmbConfig,savedSmtpConfig){
  }});
  const smbClient={...client,depositAuthenticated(config,name){const r=client.depositAuthenticated(config,name);renderServer();return r;}};
  const smtpClient=createSmtpScanClient({mailEngine:{sendSmtp:(...args)=>{const r=mailBridge.engine.sendSmtp(...args);if(r.success)mailBridge.sync();return r;}},networkEngine:network,sourceId:"mfc-01",targetId:"srv-mail",hostNames:["smtp.cybernet.fr"]});
- ui=mountMfcAdmin({smtpClient,savedSmtpConfig,smbClient,mountIdentityLogin,savedSmbConfig,root:document.getElementById("mfc-ui"),registry,mfcAssetId:mfcId,sourceAssetId:pcId,savedQueue,savedScan,onUsbChange:()=>pcUi?.refresh()});
+ const clientCloud=createCloudScanClient({cloudEngine:cloud,sourceId:"mfc-01"});
+ const cloudClient={...clientCloud,deposit(config,name){const r=clientCloud.deposit(config,name);renderCloudPc();return r;}};
+ ui=mountMfcAdmin({cloudClient,savedCloudConfig,smtpClient,savedSmtpConfig,smbClient,mountIdentityLogin,savedSmbConfig,root:document.getElementById("mfc-ui"),registry,mfcAssetId:mfcId,sourceAssetId:pcId,savedQueue,savedScan,onUsbChange:()=>pcUi?.refresh()});
  pcUi=mountUsbReader({root:document.getElementById("pc-usb-ui"),registry,assetId:pcId,getStorage:ui.getStorage,spaceId:ui.getUsbSpaceId(),onChange:()=>ui.refresh()});
  renderServer();renderRights();document.getElementById("acl-result").textContent="";renderNetworkControls();document.getElementById("network-result").textContent="";
 }
@@ -105,17 +125,18 @@ function start(){
  registry.connectCableEnd(cable.id,1,mfc.ports[0].id);
  for(const [asset,address] of [[pc,"192.168.10.10"],[mfc,"192.168.10.20"],[srv,"192.168.10.40"],[dc,"192.168.10.41"]])
   registry.setAssetInterfaceIpv4(asset.id,asset.ports[0].id,{mode:"static",status:"connected",address,prefix:24,gateway:null,dns:[]});
- setupNetwork();setupMail();mount(undefined,undefined,{paths:["\\\\SRV-FICHIERS\\Comptabilite","\\\\SRV-FICHIERS\\RH"]});
+ setupNetwork();setupMail();setupCloud();mount(undefined,undefined,{paths:["\\\\SRV-FICHIERS\\Comptabilite","\\\\SRV-FICHIERS\\RH"]});
  document.getElementById("save-result").textContent="Nouvelle séance prête.";
 }
 document.getElementById("save-restore").addEventListener("click",()=>{
  try{
-  const savedRegistry=registry.exportState(),savedQueue=ui.exportQueue(),savedScan=ui.exportScan(),savedSmbConfig=ui.exportSmbConfig(),savedNetwork=network.exportState(),savedIdentity=identity.exportState(),savedSmtpConfig=ui.exportSmtpConfig(),savedMail=mailBridge.engine.exportState();
+  const savedRegistry=registry.exportState(),savedQueue=ui.exportQueue(),savedScan=ui.exportScan(),savedSmbConfig=ui.exportSmbConfig(),savedNetwork=network.exportState(),savedIdentity=identity.exportState(),savedSmtpConfig=ui.exportSmtpConfig(),savedMail=mailBridge.engine.exportState(),savedCloud=cloud.exportState(),savedCloudConfig=ui.exportCloudConfig();
   const restored=restoreAssetRegistry(savedRegistry);
   if(JSON.stringify(restored.exportState())!==JSON.stringify(savedRegistry))
    throw Error("Le registre restauré diffère de l'original.");
   registry=restored;
-  setupNetwork(savedNetwork,savedIdentity);setupMail(savedMail);mount(savedQueue,savedScan,savedSmbConfig,savedSmtpConfig);
+  setupNetwork(savedNetwork,savedIdentity);setupMail(savedMail);setupCloud(savedCloud);mount(savedQueue,savedScan,savedSmbConfig,savedSmtpConfig,savedCloudConfig);
+  if(JSON.stringify(cloud.exportState())!==JSON.stringify(savedCloud)||JSON.stringify(ui.exportCloudConfig())!==JSON.stringify(savedCloudConfig))throw Error("État Cloud restauré différent.");
   if(JSON.stringify(mailBridge.engine.exportState())!==JSON.stringify(savedMail)||JSON.stringify(ui.exportSmtpConfig())!==JSON.stringify(savedSmtpConfig))throw Error("État SMTP restauré différent.");
   if(JSON.stringify(identity.exportState())!==JSON.stringify(savedIdentity)||JSON.stringify(network.exportState())!==JSON.stringify(savedNetwork)||JSON.stringify(ui.exportSmbConfig())!==JSON.stringify(savedSmbConfig))throw Error("État SMB restauré différent.");
   if(JSON.stringify(ui.exportQueue())!==JSON.stringify(savedQueue))
