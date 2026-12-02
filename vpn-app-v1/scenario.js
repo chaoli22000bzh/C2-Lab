@@ -6,6 +6,7 @@ import {createIpReachability} from "../r2d3-v1/ip-reachability-v1.js?v=vpn-ip-1.
 import {createEngine} from "../r2d3-v1/r2d3-core.js?v=vpn-ip-1.0.0";
 import {createPrintServiceV1} from "../r2d3-v1/print-service-v1.js?v=vpn-ip-1.0.0";
 import {createR2D3IdentityHost} from "../r2d3-v1/identity-access-host.js?v=vpn-ip-1.0.0";
+import {createSmbScanClient} from "../r2d3-v1/smb-scan-client-v1.js?v=vpn-ip-1.0.0";
 import {createIdentityAccessEngine} from "../identity-access-v1/src/identity-access-core.js?v=vpn-ip-1.0.0";
 const assert={ok(v){if(!v)throw Error("Configuration du laboratoire refusée");}};
 function remoteFixture(printer=false){
@@ -89,6 +90,7 @@ export function createLab(mode,service){
   identity=createIdentityAccessEngine({scenario,host:createR2D3IdentityHost({assetRegistry:f.registry,networkEngine:network,assetToNetworkId:mapping,assetKinds:{[source.id]:"computer",[target.id]:"server"}})});
  }
  const unc="\\\\"+f.addresses[target.id].address+"\\Comptabilite";
+ const scanner=identity?createSmbScanClient({engine:identity,sourceMachineId:source.id,resolveServer:n=>n===f.addresses[target.id].address?target.id:null,resolveCredential:({machineId,login,password})=>machineId===target.id&&login==="Julie"&&password==="demo"?{accountId:"account-2",credentialRevision:0}:null}):null;
  const smbAccess=()=>identity?.query({type:"access.evaluateSmb",sessionId:"session-1",shareId:"share-1",credentialAccountId:"account-2",operation:"read"});
  function openShare(path){
   if(String(path).trim().toLowerCase()!==unc.toLowerCase())return {success:false,code:"share_not_found"};
@@ -99,7 +101,7 @@ export function createLab(mode,service){
  function readFile(path,id){const r=openShare(path);if(!r?.success)return r;
   if(!r.files.some(x=>x.id===id))return {success:false,code:"file_not_found"};
   const file=identity.getSnapshot().files.find(x=>x.id===id);return {success:true,code:"file_opened",file};}
- return {mode,service,source,target,addresses:f.addresses,credentials:f.credentials,unc,openShare,readFile,
+ return {mode,service,source,target,scanner,addresses:f.addresses,credentials:f.credentials,unc,openShare,readFile,
  vpnOptions:nomad?{registry:f.registry,routerId:f.router.id,clientId:source.id,ipHost:h}:null,
  connect:(credentials=f.credentials)=>nomad?h.connect({routerId:f.router.id,clientId:source.id,credentials}):{success:true},
  disconnect:()=>h.disconnect(source.id),session:()=>h.getSession(source.id),
