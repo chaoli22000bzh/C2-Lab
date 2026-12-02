@@ -15,3 +15,29 @@ $("deposit").onclick=()=>{const r=engine.deposit({sessionId,folderId:$("folder")
 $("refresh").onclick=()=>{const r=refresh();show(r);};
 $("folder").onchange=refresh;
 $("restore").onclick=()=>{const saved=JSON.parse(JSON.stringify(engine.exportState()));control.destroy();sessionId=null;engine=createCloudCore({saved,observe});mount();$("operations").hidden=true;$("enabled").checked=saved.service.enabled;$("feedback").textContent="";$("restoreStatus").textContent="Sauvegarde restaurée. Reconnectez-vous pour vérifier les fichiers.";};
+
+function renderDemoAccounts(){
+ const root=$("demo-accounts");
+ for(const account of accounts){
+  const card=document.createElement("div");card.className="demo-account";
+  const title=document.createElement("strong");title.textContent=account.label;card.append(title);
+  for(const [label,value] of [["Identifiant",account.login],["Mot de passe",account.password]]){
+   const row=document.createElement("div");row.className="credential-row";
+   const info=document.createElement("div"),caption=document.createElement("small"),code=document.createElement("code");
+   caption.textContent=label;code.textContent=value;info.append(caption,code);
+   const button=document.createElement("button");button.type="button";button.textContent="Copier";button.setAttribute("aria-label","Copier "+label.toLowerCase()+" de "+account.label);
+   button.addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText(value);$("copy-status").textContent=label+" copié.";button.textContent="Copié";}
+    catch{
+     const field=document.createElement("textarea");field.value=value;field.style.cssText="position:fixed;left:0;top:0;opacity:0";document.body.append(field);field.focus();field.select();field.setSelectionRange(0,value.length);
+     let success=false;try{success=document.execCommand("copy");}catch{}finally{field.remove();}
+     $("copy-status").textContent=success?label+" copié.":"Copie impossible. Sélectionnez le texte manuellement.";
+     if(success)button.textContent="Copié";
+    }
+   });
+   row.append(info,button);card.append(row);
+  }
+  root.append(card);
+ }
+}
+renderDemoAccounts();

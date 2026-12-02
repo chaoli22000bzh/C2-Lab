@@ -6,6 +6,13 @@ try {
   const page=await browser.newPage({colorScheme,viewport});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto("http://127.0.0.1:8765/r2d3-v1/cloud-core-v1/");
+  await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
+  for(const [label,expected] of [["Copier identifiant de Julie Martin","jmartin@example.test"],["Copier mot de passe de Julie Martin","demo-julie"],["Copier identifiant de Pierre Dupont","pdupont@example.test"],["Copier mot de passe de Pierre Dupont","demo-pierre"]]){
+   await page.getByRole("button",{name:label,exact:true}).click();
+   await page.waitForFunction(()=>document.getElementById("copy-status").textContent.includes("copié"));
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),expected);
+  }
+
   async function login(user="jmartin",password="demo-julie"){
    await page.locator('[name=login]').fill(user+"@example.test");
    await page.locator('[name=password]').fill(password);
