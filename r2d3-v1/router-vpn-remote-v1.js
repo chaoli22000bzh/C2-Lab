@@ -1,5 +1,5 @@
 /*
- * VPN nomade à site V1 (pédagogique) : un client, un routeur, un réseau interne.
+ * VPN nomade à site (pédagogique) : comptes multiples, un routeur, un LAN.
  * Aucun protocole cryptographique, socket ou routage général.
  * Le registre R2 possède la configuration du routeur. Le client garde son état
  * dans la séance/laboratoire appelant. Le ping réutilise observeRouterPing.
@@ -7,6 +7,8 @@
 import {observeRouterPing} from "./router-routing-v01.js";
 const fail=(code,message)=>({success:false,code,message});
 const clone=v=>JSON.parse(JSON.stringify(v));
+// Session identity is tied to this registry instance, never to its saved state.
+const sessionOwners=new WeakMap();
 const ipNum=s=>{
  if(typeof s!=="string"||!/^\d{1,3}(\.\d{1,3}){3}$/.test(s))return null;
  const oct=s.split(".").map(Number);
@@ -30,7 +32,7 @@ const configOf=(r)=>r?.routerConfig?.remoteVpn||null;
 export function getRemoteVpnConfig(registry,routerId){
  const r=router(registry,routerId);return r?clone(configOf(r)):null;
 }
-export function configureRemoteVpn(registry,routerId,{wanPortId,lanPortId,vpnNetwork,vpnPrefix,username,password,dnsServer="",enabled=false}={}){
+export function configureRemoteVpn(registry,routerId,{wanPortId,lanPortId,vpnNetwork,vpnPrefix,username,password,accounts,dnsServer="",dnsServers,enabled=false}={}){
  const r=router(registry,routerId);
  if(!r)return fail("router_missing","Routeur introuvable");
  const wan=iface(r,wanPortId),lan=iface(r,lanPortId);
@@ -43,9 +45,18 @@ export function configureRemoteVpn(registry,routerId,{wanPortId,lanPortId,vpnNet
   return fail("network_invalid","Réseau VPN incorrect");
  if([lanNet,wanNet].some(s=>inSubnet(vpnNetwork,s)||inSubnet(lan.address,pool)||inSubnet(wan.address,pool)))
   return fail("network_overlap","Réseaux VPN, LAN et WAN à séparer");
- if((dnsServer!==""&&ipNum(dnsServer)===null)||typeof username!=="string"||!username.trim()||typeof password!=="string"||!password||typeof enabled!=="boolean")
-  return fail("credentials_invalid","Identifiant, mot de passe ou état incorrect");
- const settings={wanPortId,lanPortId,vpnNetwork,vpnPrefix,username:username.trim(),password,dnsServer,enabled};
+ const users=accounts??(typeof username==="string"&&typeof password==="string"?[{username,password,enabled:true}]:null);
+ if(!Array.isArray(users)||users.length<1||users.length>100||
+    users.some(u=>!u||typeof u.username!=="string"||!u.username.trim()||typeof u.password!=="string"||!u.password||typeof u.enabled!=="boolean")||
+    new Set(users.map(u=>u.username.trim().toLowerCase())).size!==users.length||
+    typeof enabled!=="boolean")
+  return fail("credentials_invalid","Liste de comptes incorrecte (1 à 100)");
+ const dns=dnsServers??(dnsServer?[dnsServer]:[]);
+ if(!Array.isArray(dns)||dns.length>2||dns.some(ip=>ipNum(ip)===null)||new Set(dns).size!==dns.length)
+  return fail("dns_invalid","DNS incorrect : deux adresses maximum, sans doublon");
+ const capacity=(2**(32-pool.prefix))-2;
+ if(users.length>capacity)return fail("vpn_pool_full","Réseau VPN trop petit pour les comptes");
+ const settings={wanPortId,lanPortId,vpnNetwork,vpnPrefix,accounts:users.map(u=>({username:u.username.trim(),password:u.password,enabled:u.enabled})),dnsServers:[...dns],enabled};
  const updated=clone(r.routerConfig);updated.remoteVpn=settings;
  const done=registry.setAssetRouterConfig(routerId,updated);
  return done.success?{success:true,config:clone(settings)}:fail("config_rejected",done.message||"Configuration refusée");
@@ -67,8 +78,9 @@ export function connectRemoteVpn(registry,routerId,clientId,addresses,{serverAdd
  const wan=iface(r,cfg.wanPortId);
  if(!wan||wan.role!=="wan"||wan.mode!=="static"||wan.address!==serverAddress)
   return fail("wrong_server","Adresse du serveur VPN incorrecte");
- if(cfg.username!==username||cfg.password!==password)
-  return fail("wrong_credentials","Identifiant ou mot de passe incorrect");
+ const users=cfg.accounts??[{username:cfg.username,password:cfg.password,enabled:true}];
+ const index=users.findIndex(u=>u.username===username&&u.password===password&&u.enabled!==false);
+ if(index<0)return fail("wrong_credentials","Identifiant ou mot de passe incorrect");
  const clientPorts=client.ports.filter(p=>p.type==="ethernet-rj45");
  if(clientPorts.length!==1||!registry.explorePhysicalPath(clientPorts[0].id,cfg.wanPortId).connected)
   return fail("network_down","Routeur VPN inaccessible");
@@ -77,22 +89,47 @@ export function connectRemoteVpn(registry,routerId,clientId,addresses,{serverAdd
   return fail("network_down","Adresse IP ou passerelle incorrecte");
  const pool=subnet(cfg.vpnNetwork,cfg.vpnPrefix);
  if(!pool)return fail("config_invalid","Plage VPN incorrecte");
- // V1 : un seul client ; adresse .10 si utilisable, sinon première adresse.
+ // Une IPv4 stable et distincte par compte autorisé dans ce lot.
+ // L'adresse .10 est conservée pour le premier compte, si le préfixe le permet.
  const first=pool.network+1, last=pool.network+(2**(32-pool.prefix))-2;
- const assigned=Math.min(first+9,last);
- return {success:true,session:{routerId,clientId,serverAddress,vpnAddress:ipText(assigned),dnsServer:cfg.dnsServer||"",connected:true}};
+ const start=Math.min(first+9,last);
+ const offset=index, range=last-first+1;
+ const assigned=first+((start-first+offset)%range);
+ const dnsServers=cfg.dnsServers??(cfg.dnsServer?[cfg.dnsServer]:[]);
+ const session={routerId,clientId,username,serverAddress,vpnAddress:ipText(assigned),
+  dnsServer:dnsServers[0]||"",dnsServers:[...dnsServers],connected:true};
+ sessionOwners.set(session,{registry,routerEpoch:registry.getVpnEpoch?.(routerId),clientEpoch:registry.getVpnEpoch?.(clientId),accountEpoch:registry.getVpnAccountEpoch?.(routerId,username)});
+ return {success:true,session};
+}
+/*
+ * Vérification de validité à chaque usage du tunnel.
+ * Ne dépend pas de l'interface : même un ancien objet session devient inutilisable
+ * quand l'administrateur bloque ou supprime son compte.
+ */
+export function validateRemoteVpnSession(registry,session){
+ if(!session?.connected)return fail("disconnected","VPN déconnecté");
+ const r=router(registry,session.routerId),cfg=configOf(r);
+ if(!r||!cfg||!cfg.enabled)return fail("vpn_off","VPN désactivé");
+ if(r.status!=="En service")return fail("router_down","Routeur arrêté");
+ if(registry?.getAsset?.(session.clientId)?.status!=="En service")return fail("device_down","PC arrêté");
+ const accounts=cfg.accounts??(cfg.username?[{username:cfg.username,password:cfg.password,enabled:true}]:[]);
+ if(typeof session.username!=="string"||!accounts.some(a=>a.username===session.username&&a.enabled!==false))
+  return fail("account_revoked","Compte VPN bloqué ou supprimé");
+ const owner=sessionOwners.get(session);
+ if(registry.getVpnEpoch&&(!owner||owner.registry!==registry||owner.routerEpoch!==registry.getVpnEpoch(session.routerId)||owner.clientEpoch!==registry.getVpnEpoch(session.clientId)||owner.accountEpoch!==registry.getVpnAccountEpoch(session.routerId,session.username)))return fail("session_expired","Session VPN expirée. Reconnexion nécessaire.");
+ return {success:true};
 }
 export function disconnectRemoteVpn(session){
+ if(session)sessionOwners.delete(session);
  return {...(session||{}),connected:false};
 }
 /* Le même observateur de routage direct contrôle les deux accès physiques.
  * Le tunnel autorise l'accès ; le routage et le ping sont vérifiés séparément.
  */
 export function observeRemoteVpnPing(registry,session,targetId,addresses){
- if(!session?.connected)return fail("disconnected","VPN déconnecté");
+ const valid=validateRemoteVpnSession(registry,session);
+ if(!valid.success)return valid;
  const r=router(registry,session.routerId),cfg=configOf(r);
- if(!r||!cfg||!cfg.enabled)return fail("vpn_off","VPN désactivé");
- if(r.status!=="En service")return fail("router_down","Routeur arrêté");
  const target=registry?.getAsset?.(targetId);
  if(!target||target.status!=="En service")return fail("target_down","Machine distante arrêtée");
  if(cfg.wanPortId===cfg.lanPortId||iface(r,cfg.wanPortId)?.address!==session.serverAddress)
@@ -116,18 +153,20 @@ export function observeRemoteVpnPing(registry,session,targetId,addresses){
  * à l'enregistrement A.
  */
 export function observeRemoteVpnPingName(registry,session,name,targetId,addresses,{dnsEngine,dnsClientId,dnsAssetId}={}){
- if(!session?.connected)return fail("disconnected","VPN déconnecté");
- if(!session.dnsServer)return fail("dns_not_configured","Aucun DNS fourni par le VPN");
- const dnsAddress=addresses?.[dnsAssetId]?.address;
- if(!dnsAssetId||dnsAddress!==session.dnsServer)
-  return fail("dns_server_missing","Serveur DNS introuvable");
+ const valid=validateRemoteVpnSession(registry,session);
+ if(!valid.success&&["account_revoked","disconnected"].includes(valid.code))return valid;
+ const servers=session.dnsServers??(session.dnsServer?[session.dnsServer]:[]);
+ if(!servers.length)return fail("dns_not_configured","Aucun DNS fourni par le VPN");
+ if(!dnsEngine?.query||!dnsClientId)return fail("dns_engine_missing","Moteur DNS non disponible");
+ const targetDns=addresses?.[dnsAssetId]?.address;
+ const available=servers.filter(ip=>ip===targetDns);
+ if(!available.length)return fail("dns_server_missing","Serveur DNS introuvable");
  const dnsPing=observeRemoteVpnPing(registry,session,dnsAssetId,addresses);
  if(!dnsPing.success)return fail("dns_unreachable","Serveur DNS inaccessible : "+(dnsPing.message||"réseau coupé"));
- if(!dnsEngine?.query||!dnsClientId)return fail("dns_engine_missing","Moteur DNS non disponible");
- const answer=dnsEngine.query({type:"dns.resolve",sourceId:dnsClientId,serverAddress:session.dnsServer,name,recordType:"A"});
+ const answer=dnsEngine.query({type:"dns.resolve",sourceId:dnsClientId,serverAddress:available[0],name,recordType:"A"});
  if(answer.status!=="ok")return fail("dns_error",answer.reason||"Résolution DNS impossible");
  if(!answer.found)return fail("dns_not_found","Nom DNS inconnu");
  if(answer.address!==addresses?.[targetId]?.address)return fail("dns_wrong_target","Le nom ne correspond pas au serveur testé");
  const ping=observeRemoteVpnPing(registry,session,targetId,addresses);
- return ping.success?{...ping,resolvedAddress:answer.address,dnsServer:session.dnsServer,name}:ping;
+ return ping.success?{...ping,resolvedAddress:answer.address,dnsServer:available[0],name}:ping;
 }
