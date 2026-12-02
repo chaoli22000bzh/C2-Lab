@@ -35,3 +35,16 @@ for(const mode of ["remote","site"])test(mode+" : ouvrir et lire le partage UNC,
  assert.equal(lab.cut().success,true);assert.equal(lab.readFile(lab.unc,r.files[0].id).success,false);assert.equal(lab.repair().success,true);assert.equal(lab.readFile(lab.unc,r.files[0].id).success,true);
  if(mode==="remote"){lab.disconnect();assert.equal(lab.readFile(lab.unc,r.files[0].id).success,false);}
 });
+
+test("site : dépôt SMB scanner réel, coupure, reprise et absence de doublon",()=>{
+ const lab=createLab("site","scanner"),client=lab.scanner,path=lab.unc;
+ assert.equal(client.authenticate({login:"Julie",password:"bad"},path).success,false);
+ const auth=client.authenticate({login:"Julie",password:"demo"},path);assert.equal(auth.success,true,JSON.stringify(auth));
+ assert.ok(client.depositAuthenticated({path},"scan001.pdf").success);
+ assert.ok(lab.cut().success);assert.equal(client.depositAuthenticated({path},"scan002.pdf").success,false);
+ assert.deepEqual(client.destinations(),[]);assert.ok(lab.repair().success);
+ assert.deepEqual(client.destinations(),[path]);
+ assert.deepEqual(lab.openShare(path).files.map(x=>x.name).sort(),["Budget.txt","scan001.pdf"]);
+ assert.ok(client.depositAuthenticated({path},"scan002.pdf").success);
+ assert.deepEqual(lab.openShare(path).files.map(x=>x.name).sort(),["Budget.txt","scan001.pdf","scan002.pdf"]);
+});
