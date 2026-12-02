@@ -26,3 +26,12 @@ for(const mode of ["remote","site"]){
   assert.equal(lab.jobs().length,2);
  });
 }
+
+for(const mode of ["remote","site"])test(mode+" : ouvrir et lire le partage UNC, jamais hors connexion",()=>{
+ const lab=createLab(mode,"smb");
+ assert.equal(lab.openShare("invalid").code,"share_not_found");
+ if(mode==="remote"){assert.equal(lab.openShare(lab.unc).success,false);assert.equal(lab.connect({...lab.credentials,password:"incorrect"}).success,false);assert.equal(lab.connect(lab.credentials).success,true);}
+ const r=lab.openShare(lab.unc);assert.equal(r.success,true);assert.equal(r.files[0].name,"Budget.txt");assert.equal(lab.readFile(lab.unc,r.files[0].id).file.content,"Budget fictif");
+ assert.equal(lab.cut().success,true);assert.equal(lab.readFile(lab.unc,r.files[0].id).success,false);assert.equal(lab.repair().success,true);assert.equal(lab.readFile(lab.unc,r.files[0].id).success,true);
+ if(mode==="remote"){lab.disconnect();assert.equal(lab.readFile(lab.unc,r.files[0].id).success,false);}
+});
