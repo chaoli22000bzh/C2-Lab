@@ -403,7 +403,7 @@
 .switch-admin.v4 form[data-form="vpn"] input[type="checkbox"],
 .switch-admin.v4 form[data-form="site-vpn"] input[type="checkbox"]{
   appearance:auto;
-  color-scheme:light;
+  color-scheme:inherit;
   accent-color:#0b72bb;
   box-sizing:border-box;
   width:16px;
@@ -413,7 +413,7 @@
   padding:0;
   margin:0;
   border:1px solid #8d9ea7;
-  background:#fff;
+  background:Canvas;
   flex:none;
 }
 .switch-admin.v4 form[data-form="vpn"] label:has(input[name="enabled"]){
@@ -596,7 +596,7 @@
 .switch-admin.v4 form[data-form="router-dhcp-state"] input[type="checkbox"],
 .switch-admin.v4 form[data-form="router-helper"] input[type="checkbox"]{
  appearance:auto;
- color-scheme:light;
+ color-scheme:inherit;
  accent-color:#0b72bb;
  box-sizing:border-box;
  flex:0 0 16px;
@@ -609,7 +609,7 @@
  margin:0;
  padding:0;
  border:1px solid #8d9ea7;
- background:#fff;
+ background:Canvas;
 }
 .switch-admin.v4 form[data-form="router-dhcp-state"] button.primary{
  display:inline-block;
@@ -666,9 +666,9 @@
  padding:5px 7px;
  border:1px solid #b7c7cf;
  border-radius:4px;
- background:#fff;
- color:#263b46;
- color-scheme:light;
+ background:Canvas;
+ color:CanvasText;
+ color-scheme:inherit;
  font:14px/1.35 system-ui,Arial,sans-serif;
 }
 .switch-admin.v4 form[data-form="router-dhcp-pool"] input[name="prefix"],
@@ -760,6 +760,28 @@
  .switch-admin.v4 .device-glyph{background:#25394a;color:#c9dde7;border-color:#637c8a}
  .switch-admin.v4 .device-state{background:#214d43;color:#a2efd0}
  .switch-admin.v4 .table-port{color:#7be0b3}
+ .switch-admin.v4 .secondary-danger{background:#25394a;color:#ffaaa3;border-color:#d9867f}
+ .switch-admin.v4 .secondary-danger:hover{background:#4e3036}
+ .switch-admin.v4 form[data-form="router-dhcp-pool"].router-dhcp-grid label{color:#e6eff6}
+ /* Routage inter-VLAN : titres, champs, consignes et ligne sélectionnée lisibles. */
+ .switch-admin.v4 .grouped-routing-form label,
+ .switch-admin.v4 .grouped-routing-form .routing-field-group h4,
+ .switch-admin.v4 .grouped-routing-form .routing-fields .check-label,
+ .switch-admin.v4 .dhcp-fields label,
+ .switch-admin.v4 .dhcp-advanced summary,
+ .switch-admin.v4 .dhcp-advanced details label{color:#e6eff6}
+ .switch-admin.v4 .routing-table-hint,
+ .switch-admin.v4 .routing-select-label,
+ .switch-admin.v4 .dhcp-note,
+ .switch-admin.v4 .dhcp-advanced .dhcp-input-help{color:#b8cbd7}
+ .switch-admin.v4 .grouped-routing-form .routing-field-group,
+ .switch-admin.v4 .dhcp-advanced details{border-color:#536775}
+ .switch-admin.v4 .routing-data-row.row-selected,
+ .switch-admin.v4 .routing-data-row.row-selected:hover{background:#315448;box-shadow:inset 3px 0 #4bbf94}
+ .switch-admin.v4 .routing-data-row.row-selected .routing-select-label{color:#a2efd0}
+ .switch-admin.v4 .dhcp-add{background:#25394a;border-color:#637c8a;color:#a2efd0}
+ .switch-admin.v4 .dhcp-add:hover{background:#294657}
+ .switch-admin.v4 .dhcp-advanced textarea{background:#25394a;color:#e6eff6;border-color:#637c8a}
 }
 
 /* VLAN administrables dans un éditeur hôte : les règles globales du
@@ -816,3 +838,66 @@
  -webkit-appearance:none;
  margin:0;
 }
+
+/* PAT entrant : même composant compact dans les administrations box et routeur. */
+.switch-admin.v4 .pat-admin .pat-form{display:grid;grid-template-columns:repeat(3,minmax(0,180px));gap:10px 14px;max-width:590px;align-items:end}
+.switch-admin.v4 .pat-admin .pat-form>label:not(.pat-check){display:grid;gap:4px;min-width:0;font-size:13px}
+.switch-admin.v4 .pat-admin .pat-form input:not([type="checkbox"]),.switch-admin.v4 .pat-admin .pat-form select{min-width:0;width:100%;max-width:180px;min-height:35px;padding:6px 8px;font-size:14px}
+.switch-admin.v4 .pat-admin .pat-check{display:flex;gap:8px;align-items:center;align-self:center;font-size:14px}
+.switch-admin.v4 .pat-admin .pat-check input{appearance:auto;width:17px;min-width:17px;height:17px;margin:0}
+.switch-admin.v4 .pat-admin .pat-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.switch-admin.v4 .pat-admin .admin-table button{padding:5px 7px;font-size:12px;white-space:nowrap}
+@media(max-width:620px){.switch-admin.v4 .pat-admin .pat-form{grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}}
+
+/* PAT partagé : champs adaptés aux valeurs (ports 5 chiffres, protocole TCP/UDP).
+   Aucun chevron numérique ; les autres champs numériques restent inchangés. */
+.switch-admin.v4 .pat-admin .pat-form{
+ grid-template-columns:minmax(0,180px) minmax(0,110px) minmax(0,100px);
+ max-width:430px;
+}
+.switch-admin.v4 .pat-admin .pat-form select[name="protocol"]{width:100%;max-width:110px}
+.switch-admin.v4 .pat-admin .pat-form input[name="externalPort"],
+.switch-admin.v4 .pat-admin .pat-form input[name="internalPort"]{
+ width:100%;max-width:100px;
+ -moz-appearance:textfield;appearance:textfield;
+}
+.switch-admin.v4 .pat-admin .pat-form input[name="externalPort"]::-webkit-inner-spin-button,
+.switch-admin.v4 .pat-admin .pat-form input[name="externalPort"]::-webkit-outer-spin-button,
+.switch-admin.v4 .pat-admin .pat-form input[name="internalPort"]::-webkit-inner-spin-button,
+.switch-admin.v4 .pat-admin .pat-form input[name="internalPort"]::-webkit-outer-spin-button{
+ -webkit-appearance:none;margin:0;
+}
+@media(max-width:620px){
+ .switch-admin.v4 .pat-admin .pat-form{
+  grid-template-columns:minmax(0,180px) minmax(0,110px);
+  max-width:320px;
+ }
+}
+
+/* Les trois actions d'une règle PAT restent alignées. Sur écran étroit,
+   la table défile horizontalement plutôt que de casser les boutons. */
+.switch-admin.v4 .pat-admin .pat-row-actions{
+ display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;
+}
+.switch-admin.v4 .pat-admin .pat-row-actions button{
+ flex:0 0 auto;margin:0;padding:5px 6px;
+}
+
+/* Port RJ45 : garder des libellés lisibles et séparés, y compris sur écran étroit.
+   Le bandeau reste défilable horizontalement sans empiler les ports. */
+.switch-admin.v4 .port-bank{grid-auto-columns:58px;column-gap:7px}
+.switch-admin.v4 .mini-port{width:56px}
+.switch-admin.v4 .mini-port .mini-label{font-size:12px;white-space:nowrap}
+
+/* Menus natifs harmonisés avec la NetCam : style pilule, tailles métiers conservées. */
+.switch-admin select{
+ appearance:none;-webkit-appearance:none;border-radius:999px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%233c637f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 11px center;background-size:12px 8px;
+ padding-right:30px;cursor:pointer;
+ transition:border-color .15s ease,box-shadow .15s ease;
+}
+.switch-admin select:hover:not(:disabled){border-color:#2688ca;box-shadow:0 0 0 2px #2688ca22}
+.switch-admin select:focus-visible{outline:2px solid #2688ca;outline-offset:2px;border-color:#2688ca}
+.switch-admin select:disabled{cursor:not-allowed;opacity:.65}
+@media(prefers-color-scheme:dark){.switch-admin select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23c1cfdd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}

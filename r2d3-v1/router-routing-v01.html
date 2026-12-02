@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>R2D3 - Routage direct LAN/LAN et LAN/WAN</title>
-<link rel="stylesheet" href="./switch-admin-ui-v1.css?v=6.18">
+<title>R2D3 - Routage direct LAN/LAN et LAN/WAN - V1.2.1</title>
+<link rel="stylesheet" href="./switch-admin-ui-v1.css?v=6.18.1">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#293b43;font-family:system-ui,"Segoe UI",Arial,sans-serif}
 .lab-header{background:#193e60;color:#fff;padding:16px max(14px,calc((100% - 1050px)/2))}.lab-header h1{font-size:20px;margin:0 0 4px}.lab-header p{font-size:13px;color:#d6e4ed;margin:0}
@@ -28,7 +28,7 @@
 @media(max-width:640px){.lab-grid{grid-template-columns:1fr}.topology .wire{flex-basis:30px;width:30px}.lab-main{padding:0 6px}.router-admin .form-grid{grid-template-columns:minmax(0,1fr)!important}}
 </style></head>
 <body>
-<header class="lab-header"><h1>R2D3 : routage entre deux réseaux</h1><p>Lot 2. Deux PC directement câblés au routeur. Aucun switch, aucun VLAN.</p></header>
+<header class="lab-header"><h1>R2D3 : routage entre deux réseaux <small>V1.2.1</small></h1><p>Lot 2. Deux PC directement câblés au routeur. Aucun switch, aucun VLAN.</p></header>
 <main class="lab-main">
 <section class="lab-panel"><h2>Topologie physique</h2>
 <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:14px">Scénario <select id="scenario" style="font:inherit;padding:7px 9px;border:1px solid #bbcbd0;border-radius:4px"><option value="lan-lan">LAN vers LAN (GE02 ↔ GE03)</option><option value="lan-wan">LAN vers WAN (GE02 ↔ GE01)</option><option value="lan-dmz">LAN vers DMZ (GE02 ↔ GE03)</option></select></label>
