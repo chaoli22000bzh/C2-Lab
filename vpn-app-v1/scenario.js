@@ -88,12 +88,24 @@ export function createLab(mode,service){
   const scenario={format:"identity-access-scenario",schemaVersion:1,state:{format:"identity-access-state",schemaVersion:1,revision:0,nextIds:{account:2,group:0,folder:1,file:1,share:1,session:1,profile:1,driveRule:0,ou:0},domain:null,machineMemberships:[],organizationalUnits:[],accounts:[account("account-1",source.id,"Julie"),account("account-2",target.id,"Julie")],groups:[],groupMemberships:[],administratorAssignments:[],folders:[{id:"folder-1",machineId:target.id,parentId:null,name:"Comptabilite",inheritanceEnabled:true,acl:[{principalId:"account-2",level:"write",inheritable:true}]}],files:[{id:"file-1",folderId:"folder-1",name:"Budget.txt",content:"Budget fictif"}],shares:[{id:"share-1",machineId:target.id,folderId:"folder-1",name:"Comptabilite",acl:[{principalId:"account-2",level:"write",inheritable:false}]}],sessions:[{id:"session-1",machineId:source.id,accountId:"account-1",kind:"local",active:true,profileId:"profile-1",mappedDrives:[]}],profiles:[{id:"profile-1",machineId:source.id,accountId:"account-1"}],driveMappingRules:[]}};
   identity=createIdentityAccessEngine({scenario,host:createR2D3IdentityHost({assetRegistry:f.registry,networkEngine:network,assetToNetworkId:mapping,assetKinds:{[source.id]:"computer",[target.id]:"server"}})});
  }
- return {mode,service,source,target,addresses:f.addresses,credentials:f.credentials,
- connect:()=>nomad?h.connect({routerId:f.router.id,clientId:source.id,credentials:f.credentials}):{success:true},
+ const unc="\\\\"+f.addresses[target.id].address+"\\Comptabilite";
+ const smbAccess=()=>identity?.query({type:"access.evaluateSmb",sessionId:"session-1",shareId:"share-1",credentialAccountId:"account-2",operation:"read"});
+ function openShare(path){
+  if(String(path).trim().toLowerCase()!==unc.toLowerCase())return {success:false,code:"share_not_found"};
+  const access=smbAccess();if(!access?.success)return access;
+  const files=identity.getSnapshot().files.filter(x=>x.folderId==="folder-1").map(({id,name})=>({id,name}));
+  return {...access,files};
+ }
+ function readFile(path,id){const r=openShare(path);if(!r?.success)return r;
+  if(!r.files.some(x=>x.id===id))return {success:false,code:"file_not_found"};
+  const file=identity.getSnapshot().files.find(x=>x.id===id);return {success:true,code:"file_opened",file};}
+ return {mode,service,source,target,addresses:f.addresses,credentials:f.credentials,unc,openShare,readFile,
+ vpnOptions:nomad?{registry:f.registry,routerId:f.router.id,clientId:source.id,ipHost:h}:null,
+ connect:(credentials=f.credentials)=>nomad?h.connect({routerId:f.router.id,clientId:source.id,credentials}):{success:true},
  disconnect:()=>h.disconnect(source.id),session:()=>h.getSession(source.id),
  cut:()=>f.registry.disconnectCableEnd(nomad?f.wanCable:f.cableWAN,1),
  repair:()=>f.registry.connectCableEnd(nomad?f.wanCable:f.cableWAN,1,wanPort),
  ping:()=>h.observe({sourceId:source.id,targetId:target.id}),
- smb:()=>identity?.query({type:"access.evaluateSmb",sessionId:"session-1",shareId:"share-1",credentialAccountId:"account-2",operation:"read"}),
+ smb:smbAccess,
  submit:()=>spool?.submit({sourceAssetId:source.id,document:"Budget.txt",pages:1}),advance:()=>spool?.advance(),jobs:()=>spool?.getJobs()??[]};
 }
