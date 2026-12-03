@@ -11,7 +11,7 @@ function boot(){
   registry=createAssetRegistry();
   const created=createRouter(registry,{name:"RTR-01",ports});
   if(!created.success)throw Error(created.message);
-  view=mountRouterAdmin({root:$("host"),registry,assetId:created.asset.id});
+  view=mountRouterAdmin({root:$("host"),registry,assetId:created.asset.id,includeWanServices:false});
   $("lab-status").textContent="";
  }catch(e){$("lab-status").textContent=e.message;}
 }
