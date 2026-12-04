@@ -9,3 +9,11 @@ test("Connexion individuelle : moteur existant, compte de domaine puis compte lo
 });
 test("Inactivité configurable et effacement de l'identité",()=>{let cb,reason;const c=createLoginControl({authenticate:()=>({success:true,identity:{accountId:"a",label:"Alice"}}),disconnect:(_,r)=>{reason=r;return {success:true}},idleMs:500,schedule:f=>{cb=f;return 1},cancel:()=>{cb=null}});c.login("alice","secret");c.touch();cb();assert.equal(reason,"inactive");assert.equal(c.snapshot().identity,null);assert.equal(c.snapshot().feedback,"Déconnexion automatique.");});
 test("Refus et exception ne divulguent pas les secrets",()=>{const c=createLoginControl({authenticate:()=>{throw Error("secret")}});assert.equal(c.login("a","secret"),false);assert.equal(JSON.stringify(c.snapshot()).includes("secret"),false);});
+
+test("Session externe : deux contrôles indépendants, démontage sans déconnexion et projection sans secret",()=>{
+ const sessions=new Map(),calls=[];
+ const make=id=>createLoginControl({getIdentity:()=>sessions.get(id)??null,authenticate({login,password}){calls.push("auth:"+id);if(password!=="fictif")return {success:false};const identity={accountId:login,label:login};sessions.set(id,identity);return {success:true,identity};},disconnect(){calls.push("logout:"+id);sessions.delete(id);return {success:true}}});
+ let a=make("mfc1");const b=make("mfc2");assert.equal(a.login("Julie","fictif"),true);assert.equal(b.login("Sophie","fictif"),true);
+ a.destroy();assert.equal(sessions.get("mfc1").accountId,"Julie");a=make("mfc1");assert.equal(a.snapshot().identity.accountId,"Julie");assert.equal(b.snapshot().identity.accountId,"Sophie");assert.deepEqual(calls,["auth:mfc1","auth:mfc2"]);
+ assert.equal(a.logout(),true);assert.equal(a.snapshot().identity,null);assert.equal(b.snapshot().identity.accountId,"Sophie");sessions.clear();assert.equal(b.snapshot().identity,null);assert.equal(JSON.stringify(b.snapshot()).includes("fictif"),false);b.destroy();assert.deepEqual(calls,["auth:mfc1","auth:mfc2","logout:mfc1"]);
+});
