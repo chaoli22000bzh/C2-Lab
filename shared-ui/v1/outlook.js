@@ -21,6 +21,10 @@ export function mountOutlook(host, options = {}) {
   let attachmentPreview=null;
   let accountNoticeTimer=null;
   let destroyed=false;
+  const initialProjection=options.projection;
+  if(initialProjection?.compose?.open){state.compose={...state.compose,...initialProjection.compose.fields};state.composeOpen=true;state.draftId=initialProjection.compose.draftId??null;}
+  function getProjection(){captureCompose();return structuredClone({accounts:state.accounts,drafts:state.messages.filter(m=>m.folder==='drafts'&&m.localDraft),contacts:knownContacts(),calendar:state.calendarItems,compose:state.composeOpen?{open:true,fields:state.compose,draftId:state.draftId}:null});}
+  function notifyProjection(){if(!destroyed&&typeof callbacks.onProjectionChange==='function')callbacks.onProjectionChange(getProjection());}
   function clearAccountNotice(){
     if(accountNoticeTimer!==null){clearTimeout(accountNoticeTimer);accountNoticeTimer=null;}
     state.accountNotice=null;
@@ -64,6 +68,7 @@ export function mountOutlook(host, options = {}) {
     <div class="ou-shell"><nav class="ou-rail" aria-label="Applications"><button data-view="mail" class="${state.view==='mail'?'current':''}" title="Courrier" aria-label="Courrier">✉</button><button data-view="calendar" class="${state.view==='calendar'?'current':''}" title="Calendrier" aria-label="Calendrier">▦</button><button data-view="people" class="${state.view==='people'?'current':''}" title="Personnes" aria-label="Personnes">♙</button></nav>
     ${state.view==='mail'?mailHtml():state.view==='calendar'?calendarHtml():peopleHtml()}</div>
     ${state.configOpen?settingsHtml():''}${state.composeOpen?composeHtml():''}${previewHtml()}`;
+    notifyProjection();
   }
   // Format a stored timestamp using the student's computer clock and local timezone.
   // Legacy pedagogical labels remain readable until their scenarios are migrated.
@@ -256,6 +261,7 @@ export function mountOutlook(host, options = {}) {
       state.compose.to=e.target.value;
       showContactSuggestions();
     }
+    if(e.target.form?.id==='ou-compose-form')notifyProjection();
   });
   root.addEventListener('keydown',e=>{
     if(e.target.id!=='ou-to')return;
@@ -385,5 +391,5 @@ export function mountOutlook(host, options = {}) {
     if(e.target.form?.id==='ou-account'){captureAccountFields();state.testSeq++;state.testing=false;if(['type','smtpAuthMode','incomingSecurity','outgoingSecurity'].includes(e.target.name)){if(['type','incomingSecurity'].includes(e.target.name)&&['pop3','imap'].includes(state.account.type)&&(!state.account.incomingPort.trim()||standardIncomingPorts.has(state.account.incomingPort.trim())))state.account.incomingPort=defaultIncomingPort(state.account.type,state.account.incomingSecurity);if(e.target.name==='outgoingSecurity'&&(!state.account.outgoingPort.trim()||standardOutgoingPorts.has(state.account.outgoingPort.trim())))state.account.outgoingPort=defaultOutgoingPort(state.account.outgoingSecurity);state.result=null;renderSettingsAtCurrentPosition();}else if(state.result){state.result=null;const status=root.querySelector('.ou-result');if(status){status.textContent='';status.className='ou-result';}}}
   });
   function update(patch={}){captureCompose();if(patch.avatar)Object.assign(avatar,patch.avatar);if(patch.account){state.testSeq++;state.testing=false;}if(patch.account)state.account={...state.account,...patch.account};if(patch.messages){rememberContacts();const localDrafts=externalMessageStore?state.messages.filter(m=>m.folder==='drafts'&&m.localDraft):[];const external=patch.messages.map(x=>({...x}));const ids=new Set(external.map(m=>m.id));state.messages=external.concat(localDrafts.filter(m=>!ids.has(m.id)));}if(patch.result)state.result=patch.result;render();}
-  render();return {update,destroy(){destroyed=true;clearAccountNotice();root.remove()},getAccount(){return {...state.account}},getAccounts(){return state.accounts.map(a=>({...a}))},getMessages(){return state.messages.map(m=>({...m}))},getContacts(){return knownContacts().map(c=>({...c}))},getCalendarItems(){return state.calendarItems.map(c=>({...c}))}};
+  render();return {update,getProjection,destroy(){destroyed=true;clearAccountNotice();root.remove()},getAccount(){return {...state.account}},getAccounts(){return state.accounts.map(a=>({...a}))},getMessages(){return state.messages.map(m=>({...m}))},getContacts(){return knownContacts().map(c=>({...c}))},getCalendarItems(){return state.calendarItems.map(c=>({...c}))}};
 }
