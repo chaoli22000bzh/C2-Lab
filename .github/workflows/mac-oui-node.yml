@@ -25,5 +25,5 @@ jobs:
       - name: Campagne Node groupée C2-Lab
         working-directory: C2-Lab
         env:
-          R2D3_SOURCE_ROOT: ../../r2d3-source
+          R2D3_SOURCE_ROOT: ${{ github.workspace }}/r2d3-source
         run: node --experimental-default-type=module --test tests/*.test.mjs r2d3-v1/*.test.mjs vpn-app-v1/scenario.test.mjs identity-access-v1/tests/*.test.mjs identity-access-v1/tests/integration-real.mjs
