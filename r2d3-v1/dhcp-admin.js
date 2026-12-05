@@ -8,7 +8,6 @@ const $=id=>document.getElementById(id);
 const clients=["pc-dhcp-01","pc-dhcp-02"];
 const labels={"pc-dhcp-01":"PC 1","pc-dhcp-02":"PC 2"};
 const cables={"pc-dhcp-01":"cable-dhcp-pc","pc-dhcp-02":"cable-dhcp-pc-02"};
-const macs={"pc-dhcp-01":"48-21-0B-5F-8C-90","pc-dhcp-02":"48-21-0B-5F-8C-91"};
 let engine,scenario,sequence=0;
 const snapshot=()=>engine.getSnapshot();
 const command=(type,targetId,params={})=>engine.dispatch({id:"multi-"+(++sequence),commandVersion:1,type,targetId,params,expectedRevision:snapshot().revision});
@@ -30,7 +29,7 @@ function showIpconfig(full){
   return;
  }
  const lease=v.lease;
- $("console").textContent=formatIpconfigAll({ipv4:v,hostname:c.name,dhcp:true,gateway:o.gateway,dns:o.dns,description:"Intel(R) Ethernet Controller (3) I225-V",mac:macs[id],dhcpServer:lease?snapshot().objectsById[lease.serverId]?.config.ipv4.address:undefined,leaseStart:lease?leaseDate(lease.start):undefined,leaseEnd:lease?leaseDate(lease.expires):undefined,netbios:v.address?.startsWith("169.254.")?"Activé":undefined});
+ $("console").textContent=formatIpconfigAll({ipv4:v,hostname:c.name,dhcp:true,gateway:o.gateway,dns:o.dns,description:"Intel(R) Ethernet Controller (3) I225-V",mac:c.config.macAddress,dhcpServer:lease?snapshot().objectsById[lease.serverId]?.config.ipv4.address:undefined,leaseStart:lease?leaseDate(lease.start):undefined,leaseEnd:lease?leaseDate(lease.expires):undefined,netbios:v.address?.startsWith("169.254.")?"Activé":undefined});
 }
 function poolSummary(){
  const pool=snapshot().objectsById["srv-dhcp"].config.dhcpPool;
@@ -42,10 +41,11 @@ function fillPoolInputs(){
  $("pool-end").value=pool.end;
  $("lease-hours").value=String(pool.leaseSeconds/3600);
  $("exclusions").value=pool.exclusions.join(", ");
- $("reservation").value=pool.reservations.find(r=>r.mac==="02-52-32-44-33-02")?.address??"";
+ $("reservation").value=pool.reservations.find(r=>r.mac.toUpperCase()===snapshot().objectsById["pc-dhcp-02"].config.macAddress.toUpperCase())?.address??"";
 }
 function update(){
  const st=snapshot(),sv=st.objectsById["srv-dhcp"];
+ $("mac-pc2").textContent=st.objectsById["pc-dhcp-02"].config.macAddress;
  const clock=st.simulationClock;
  $("time-value").textContent=Math.floor(clock/3600)+" h "+String(Math.floor(clock%3600/60)).padStart(2,"0");
  const time=seconds=>Math.floor(seconds/3600)+" h "+String(Math.floor(seconds%3600/60)).padStart(2,"0");
@@ -121,7 +121,7 @@ async function start(){
    const exclusions=$("exclusions").value.split(",").map(x=>x.trim()).filter(Boolean);
    const reserved=$("reservation").value.trim();
    const leaseHours=Number($("lease-hours").value);
-   const reservations=reserved?[{mac:"02-52-32-44-33-02",address:reserved}]:[];
+   const reservations=reserved?[{mac:snapshot().objectsById["pc-dhcp-02"].config.macAddress,address:reserved}]:[];
    if(!Number.isInteger(leaseHours)||leaseHours<1||leaseHours>720){
     $("pool-feedback").textContent="Durée invalide : saisir un nombre entier entre 1 et 720 heures.";
     return;

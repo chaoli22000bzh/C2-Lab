@@ -19,7 +19,7 @@ function showIpconfig(all){
   $("console").textContent=formatIpconfig({ipv4:v,gateway:opts?.gateway});
   return;
  }
- $("console").textContent=formatIpconfigAll({ipv4:v,hostname:c.name,dhcp:false,gateway:opts?.gateway,dns:opts?.dns??[]});
+ $("console").textContent=formatIpconfigAll({ipv4:v,hostname:c.name,mac:c.config.macAddress,dhcp:false,gateway:opts?.gateway,dns:opts?.dns??[]});
 }
 function update(){
  for(const id of ids)$("ip-"+id).textContent=ip(id).address;

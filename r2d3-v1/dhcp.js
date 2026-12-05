@@ -24,7 +24,7 @@ function showIpconfig(full){
   return;
  }
  const lease=v.lease;
- $("console").textContent=formatIpconfigAll({ipv4:v,hostname:c.name,dhcp:true,gateway:o?.gateway,dns:o?.dns??[],description:"Intel(R) Ethernet Controller (3) I225-V",mac:"48-21-0B-5F-8C-90",dhcpServer:lease?state().objectsById[lease.serverId]?.config.ipv4.address:undefined,leaseStart:lease?leaseDate(lease.start):undefined,leaseEnd:lease?leaseDate(lease.expires):undefined,netbios:v.address?.startsWith("169.254.")?"Activé":undefined});
+ $("console").textContent=formatIpconfigAll({ipv4:v,hostname:c.name,dhcp:true,gateway:o?.gateway,dns:o?.dns??[],description:"Intel(R) Ethernet Controller (3) I225-V",mac:c.config.macAddress,dhcpServer:lease?state().objectsById[lease.serverId]?.config.ipv4.address:undefined,leaseStart:lease?leaseDate(lease.start):undefined,leaseEnd:lease?leaseDate(lease.expires):undefined,netbios:v.address?.startsWith("169.254.")?"Activé":undefined});
 }
 function update(){
  const snap=state(),sv=snap.objectsById["srv-dhcp"],cl=snap.objectsById["pc-dhcp"];
