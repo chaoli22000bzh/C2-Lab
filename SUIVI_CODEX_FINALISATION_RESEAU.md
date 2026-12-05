@@ -23,3 +23,10 @@ L’assertion MAC.2 du registre principal est passée d’une comparaison exacte
 Node 22.23.5 : premier passage Lab 148/149, seul l’attendu historique de MAC.2 échouait. Après correction, **149/149**. R2D3 **960/960**. Contrôle A3.4 `lab` et `native` réussi. Intégration Identity Access R2D3 contre le Lab **10/10**. Aucun navigateur lancé.
 
 Constat concerné : AUD-020, avec contributions aux preuves AUD-013/015/018/019. Les variantes et parcours manuels restent à recetter.
+
+## Lots B et C — mise à jour des miroirs et campagne finale
+
+- Core principal `864456867892c9fcc8cf8918f550cc08948759d8` et commutation principale et MFC `365b0f4b759e6bb9c78e59663100c15861f000a0` actualisés à partir de R2D3 après la recette de charge. Les sept identités binaires ont été revérifiées. Les variantes d’administration, de routage, d’impression et les fichiers spécialisés MFC/StorageCore restent distingués comme au lot A.
+- Nouveau test Node de la console Windows avec le scénario réellement chargé par le laboratoire, le Core principal et les formateurs utilisés par la page : apprentissage de la MAC canonique après ping, affichage de l’adresse de l’interface et de la table, purge sélective, restauration.
+- Campagne Node groupée avec Node 22.23.5 : **150/150**, code 0, aucun échec, ignoré, annulé ou todo. Les tests Identity Access du Lab sont inclus. Suite d’intégration de R2D3 contre cette version du Lab : **12/12**, contrôle A3.4 `lab` et `native` réussi.
+- Les interactions graphiques de la console et les démonstrateurs spécialisés restent pour la recette Chromium groupée de V24. Aucun Chromium ni PR lancé. AUD-018 et AUD-020 disposent de preuves supplémentaires, limitées aux scénarios testés.
