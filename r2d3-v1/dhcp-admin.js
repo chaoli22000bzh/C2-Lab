@@ -45,6 +45,7 @@ function fillPoolInputs(){
 }
 function update(){
  const st=snapshot(),sv=st.objectsById["srv-dhcp"];
+ $("mac-pc2").textContent=st.objectsById["pc-dhcp-02"].config.macAddress;
  const clock=st.simulationClock;
  $("time-value").textContent=Math.floor(clock/3600)+" h "+String(Math.floor(clock%3600/60)).padStart(2,"0");
  const time=seconds=>Math.floor(seconds/3600)+" h "+String(Math.floor(seconds%3600/60)).padStart(2,"0");
