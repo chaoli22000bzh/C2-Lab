@@ -51,7 +51,7 @@ function showIpconfig(full) {
     $("windows-console").textContent=formatIpconfig({ipv4:ip,connected,gateway:options.gateway});
     return;
   }
-  $("windows-console").textContent=formatIpconfigAll({ipv4:ip,hostname:station.name,connected,gateway:options.gateway,dns:options.dns,dhcp:false});
+  $("windows-console").textContent=formatIpconfigAll({ipv4:ip,hostname:station.name,mac:station.config.macAddress,connected,gateway:options.gateway,dns:options.dns,dhcp:false});
 }
 function showDhcpExample() {
   const area=$("dhcp-example");
