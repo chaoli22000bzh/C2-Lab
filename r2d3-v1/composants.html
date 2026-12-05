@@ -46,6 +46,9 @@
 </main>
 <script type="module">
 import {formatIpconfig} from "../shared-ui/v1/ipconfig.js";
+import {allocateInterfaceMac} from "./mac-address-v1.js";
+const demoMac=allocateInterfaceMac({assetId:"pc-dhcp",interfaceId:"eth0"});
+const printerMac=allocateInterfaceMac({assetId:"printer-dhcp",interfaceId:"eth0",occupied:[demoMac]});
 import {formatIpconfigAll} from "../shared-ui/v1/ipconfig-all.js";
 import {formatArpTable,formatArpClear} from "../shared-ui/v1/arp.js";
 import {formatIpconfigRelease,formatIpconfigRenew} from "../shared-ui/v1/dhcp-commands.js";
@@ -59,8 +62,8 @@ function showIp(mode){
 function showAll(mode){
  const lease={serverId:"srv-dhcp"};
  const base={hostname:"PC1",ipv4:ipv4("192.168.10.20",24),gateway:"192.168.10.1",dns:["192.168.10.10","1.1.1.1"],dhcp:false};
- if(mode==="dhcp")Object.assign(base,{ipv4:ipv4("192.168.10.100",24,lease),dhcp:true,description:"Intel(R) Ethernet Controller (3) I225-V",mac:"48-21-0B-5F-8C-90",dhcpServer:"192.168.10.2",leaseStart:"06/11/2026 09:15:00",leaseEnd:"07/11/2026 09:15:00"});
- if(mode==="apipa")Object.assign(base,{ipv4:ipv4("169.254.10.20",16),gateway:null,dns:[],dhcp:true,description:"Intel(R) Ethernet Controller (3) I225-V",mac:"48-21-0B-5F-8C-90"});
+ if(mode==="dhcp")Object.assign(base,{ipv4:ipv4("192.168.10.100",24,lease),dhcp:true,description:"Intel(R) Ethernet Controller (3) I225-V",mac:demoMac,dhcpServer:"192.168.10.2",leaseStart:"06/11/2026 09:15:00",leaseEnd:"07/11/2026 09:15:00"});
+ if(mode==="apipa")Object.assign(base,{ipv4:ipv4("169.254.10.20",16),gateway:null,dns:[],dhcp:true,description:"Intel(R) Ethernet Controller (3) I225-V",mac:demoMac});
  if(mode==="released")Object.assign(base,{ipv4:ipv4(null,null),gateway:null,dns:[],dhcp:true});
  $("all-output").textContent=formatIpconfigAll(base);choose($("all-modes"),mode);
 }
@@ -83,7 +86,7 @@ function arpTable(){$("arp-output").textContent=formatArpTable({interfaceAddress
 $("ip-modes").addEventListener("click",event=>{const b=event.target.closest("button[data-mode]");if(b)showIp(b.dataset.mode);});
 $("all-modes").addEventListener("click",event=>{const b=event.target.closest("button[data-mode]");if(b)showAll(b.dataset.mode);});
 $("arp-a").addEventListener("click",arpTable);
-$("arp-ping").addEventListener("click",()=>{entries=[{address:"192.168.10.50",mac:"02-52-32-41-00-50",type:"dynamique"}];arpTable();});
+$("arp-ping").addEventListener("click",()=>{entries=[{address:"192.168.10.50",mac:printerMac,type:"dynamique"}];arpTable();});
 $("arp-d").addEventListener("click",()=>{entries=[];$("arp-output").textContent=formatArpClear();});
 showIp("static");showAll("static");arpTable();
 
