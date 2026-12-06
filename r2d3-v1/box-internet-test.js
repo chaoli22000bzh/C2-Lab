@@ -1,5 +1,5 @@
 import {createAssetRegistry} from "./asset-profiles.js";
-import {createBoxInternetSession} from "https://chaoli22000bzh.github.io/R2D3/src/box-internet-v1.js?lot=378ed91";
+import {createBoxInternetSession} from "./box-internet-v1.js";
 const output=document.getElementById("out");
 const good=r=>{if(!r.success)throw Error(r.message||r.code);return r;};
 function fixture(){
