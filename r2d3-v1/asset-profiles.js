@@ -1,3 +1,4 @@
+import {validSiteVpnStorage,validRemoteVpnStorage,validSiteVpnMutation} from "./vpn-site-config-v1.js";
 import {allocateInternetDomain,internetAddressPlan,internetPool,validInternetDomain} from "./internet-addressing-v1.js";
 import {createEngine,validDnsConfig,validDhcpExclusions,dhcpExcluded} from "./r2d3-core.js";
 import {defaultWifiRadios,validWifiRadios} from "./wifi-radio-config-v1.js";
@@ -22,7 +23,7 @@ const routerPorts=a=>a.ports.filter(p=>p.type==="ethernet-rj45"||p.type==="ether
 const routerIpv4=v=>typeof v==="string"&&/^\d{1,3}(\.\d{1,3}){3}$/.test(v)&&v.split(".").every(x=>Number(x)<=255);
 const routerDefaults=a=>({assetId:a.id,patRules:[],interfaces:Object.fromEntries(routerPorts(a).map((p,i)=>[p.id,{role:i===0?"wan":"lan",mode:"dhcp",address:"",prefix:null,gateway:"",respondToPing:i!==0}]))});
 const validPatRules=(a,c)=>c.patRules===undefined||(Array.isArray(c.patRules)&&new Set(c.patRules.map(r=>r.id)).size===c.patRules.length&&c.patRules.every(r=>r&&typeof r.id==="string"&&r.id.length>0&&typeof r.wanPortId==="string"&&a.ports.some(p=>p.id===r.wanPortId)&&c.interfaces?.[r.wanPortId]?.role==="wan"&&["tcp","udp"].includes(r.protocol)&&Number.isInteger(r.externalPort)&&r.externalPort>=1&&r.externalPort<=65535&&routerIpv4(r.internalAddress)&&Number.isInteger(r.internalPort)&&r.internalPort>=1&&r.internalPort<=65535&&typeof r.enabled==="boolean")&&new Set(c.patRules.map(r=>r.wanPortId+":"+r.protocol+":"+r.externalPort)).size===c.patRules.length);
-const routerValid=(a,c)=>!!c&&c.assetId===a.id&&validPatRules(a,c)&&c.interfaces&&typeof c.interfaces==="object"&&!Array.isArray(c.interfaces)&&Object.keys(c.interfaces).length===routerPorts(a).length&&routerPorts(a).every(p=>{
+const routerValid=(a,c)=>!!c&&c.assetId===a.id&&validPatRules(a,c)&&validSiteVpnStorage(c)&&validRemoteVpnStorage(c)&&c.interfaces&&typeof c.interfaces==="object"&&!Array.isArray(c.interfaces)&&Object.keys(c.interfaces).length===routerPorts(a).length&&routerPorts(a).every(p=>{
  const i=c.interfaces[p.id];return !!i&&["wan","lan","dmz"].includes(i.role)&&["dhcp","static"].includes(i.mode)&&typeof i.respondToPing==="boolean"&&(i.dns===undefined||Array.isArray(i.dns)&&i.dns.length<=2&&i.dns.every(routerIpv4))&&(i.mode==="dhcp"?(i.address===""&&i.prefix===null&&i.gateway===""):(routerIpv4(i.address)&&Number.isInteger(i.prefix)&&i.prefix>=0&&i.prefix<=32&&(i.gateway===""||routerIpv4(i.gateway))));
 });
 function validBoxLan(asset,lan){
@@ -457,6 +458,9 @@ export function createAssetRegistry(saved,{explicitInternet=false,seedInternet=f
  // Ephemeral lifecycle counters: never exported or restored.
  const vpnEpochs=new Map();
  const bumpVpn=id=>vpnEpochs.set(id,(vpnEpochs.get(id)??0)+1);
+ const vpnPortEpochs=new Map();
+ const portEpochKey=(id,port)=>JSON.stringify([id,port]);
+ const bumpVpnPort=(id,port)=>{const k=portEpochKey(id,port);vpnPortEpochs.set(k,(vpnPortEpochs.get(k)??0)+1);};
  const vpnAccountEpochs=new Map();
  const accountKey=(id,user)=>JSON.stringify([id,user]);
  const bumpAccount=(id,user)=>{const k=accountKey(id,user);vpnAccountEpochs.set(k,(vpnAccountEpochs.get(k)??0)+1);};
@@ -1320,6 +1324,7 @@ export function createAssetRegistry(saved,{explicitInternet=false,seedInternet=f
   const ports=a.ports.filter(p=>p.origin==="extension"&&p.groupId===extensionId);
   if(!ports.length)return result(false,"not_found","Extension introuvable.");
   if(ports.some(p=>p.connectedCableIds?.length))return result(false,"extension_connected","Débrancher les câbles avant de retirer l’extension.");
+  for(const p of ports)bumpVpnPort(assetId,p.id);
   a.ports=a.ports.filter(p=>p.groupId!==extensionId);
   if(a.interfaceIpv4){for(const p of ports)delete a.interfaceIpv4[p.id];if(!Object.keys(a.interfaceIpv4).length)delete a.interfaceIpv4;}
   if(a.clientWifi){for(const p of ports)delete a.clientWifi[p.id];if(!Object.keys(a.clientWifi).length)delete a.clientWifi;}
@@ -1747,14 +1752,15 @@ export function createAssetRegistry(saved,{explicitInternet=false,seedInternet=f
  }
  function setAssetRouterConfig(id,config){
   const a=getA(id);if(!a?.networkCapabilities.includes("ipv4-router"))return result(false,"capability_missing","Routeur introuvable.");
-  if(!routerValid(a,config)||Object.values(config.interfaces).some(i=>i.mode==="static"&&(i.prefix<1||i.prefix>30)))return result(false,"invalid_router_config","Configuration des interfaces refusée.");
+  if(!routerValid(a,config)||!validSiteVpnMutation(a.routerConfig,config)||Object.values(config.interfaces).some(i=>i.mode==="static"&&(i.prefix<1||i.prefix>30)))return result(false,"invalid_router_config","Configuration des interfaces refusée.");
   const candidate={...a,routerConfig:config};
   if(a.dhcpServerConfig&&!validAssetDhcpServer(candidate,a.dhcpServerConfig))
    return result(false,"dhcp_pool_references_interface","Plage DHCP liée à une interface : corriger la plage avant de modifier le port.");
   if(a.ipHelperConfig&&!validIpHelperConfiguration(candidate,a.ipHelperConfig))
    return result(false,"helper_references_interface","IP Helper incompatible avec la nouvelle interface.");
   const before=a.routerConfig?.remoteVpn,after=config.remoteVpn;
-  if(before?.enabled&&(!after?.enabled||["wanPortId","lanPortId","vpnNetwork","vpnPrefix"].some(k=>before[k]!==after[k])||JSON.stringify(a.routerConfig.interfaces?.[before.wanPortId])!==JSON.stringify(config.interfaces?.[after.wanPortId])))bumpVpn(id);
+  if(before?.enabled&&(!after?.enabled||["wanPortId","lanPortId","vpnNetwork","vpnPrefix"].some(k=>before[k]!==after[k])||JSON.stringify(a.routerConfig.interfaces?.[before.wanPortId])!==JSON.stringify(config.interfaces?.[after.wanPortId])||before.transport?.protocol!==after.transport?.protocol||before.transport?.port!==after.transport?.port||
+   config.interfaces?.[after.lanPortId]?.role!=="lan"||config.interfaces?.[after.lanPortId]?.mode!=="static"))bumpVpn(id);
   for(const old of vpnAccounts(before)){const next=vpnAccounts(after).find(x=>x.username===old.username);if(old.enabled!==false&&(!next||next.enabled===false||next.password!==old.password))bumpAccount(id,old.username);}
   for(const [portId,iface] of Object.entries(config.interfaces)){
    const old=a.routerConfig.interfaces[portId];
@@ -1902,6 +1908,7 @@ export function createAssetRegistry(saved,{explicitInternet=false,seedInternet=f
   // connectedCableIds ne doit pas permettre une suppression dangereuse.
   if(s.cables.some(c=>c.ends.some(e=>e&&ports.has(e.portId))))
    return result(false,"asset_connected","Débrancher tous les câbles des ports de cet équipement avant de le supprimer.");
+  bumpVpn(id);
   clearReaders(x=>x.assetId===id);
   s.detachedDisks.push(...(asset.disks??[]));
   s.assets.splice(index,1);s.revision++;
@@ -2102,7 +2109,7 @@ export function createAssetRegistry(saved,{explicitInternet=false,seedInternet=f
   s.revision++;return result(true,"asset_updated","Matériel modifié.");
  }
  replenishInternet(Object.keys(internetPlug));
- return {listWarrantyTypes:()=>clone(s.warrantyTypes),createWarrantyType:name=>changeWarrantyType(null,name,"create"),renameWarrantyType:(id,name)=>changeWarrantyType(id,name,"rename"),removeWarrantyType:id=>changeWarrantyType(id,null,"remove"),setAssetWarranty,getVpnEpoch:id=>vpnEpochs.get(id)??0,getVpnAccountEpoch:(id,user)=>vpnAccountEpochs.get(accountKey(id,user))??0,createPlace,moveAssetToPlace,listPlaces:()=>clone(s.places),getPlace:id=>clone(s.places.find(p=>p.id===id)||null),createProfile,duplicateProfile,renameProfile,setProfileProcessorInventory,setProfileNetCam,inspectStorageLayout,applyStorageLayout,createAssetRaid,listAssetRaids,listVolumeReaders,setVolumeReader,listVolumeFiles,writeVolumeFile,removeAssetRaid,advanceRaidRebuild,addRaidSpare,detachPhysicalDisk,attachPhysicalDisk,listDetachedDisks:()=>clone(s.detachedDisks),addAssetComponent,updateAssetComponent,removeAssetComponent,addAssetProcessor,updateAssetProcessor,removeAssetProcessor,setProfileNetworkCapability,setProfilePoe,addField,editField,removeField,moveField,addPortGroup,removePortGroup,addExtension,removeExtension,createWallOutlet,createPanel,movePanelToPlace,removePanel,createCable,connectNewCable,connectCableEnd,disconnectCableEnd,updateCableConnectors,deleteCable,listCablePoints,explorePhysicalPath,createAsset,createBoxComposite,setBoxMode,setBoxLanConfig,setBoxDhcpState,setBoxWanConfig,setBoxPatRules,getBoxWanEffective:id=>{const a=getA(id);return a?.boxConfig?effectiveBoxWan(a.boxConfig):null;},getBoxWanRuntime:id=>{const a=getA(id);if(!a?.boxConfig)return null;const config=effectiveBoxWan(a.boxConfig);return {mode:a.boxConfig.mode,owner:a.boxConfig.mode==="bridge"?"lan1-client":"box",boxOwnsAddress:a.boxConfig.mode!=="bridge",config};},setBoxWifiConfig,setAssetWifiConfig,setAssetRouterConfig,setAssetDhcpServerConfig,setAssetDnsServerConfig,setAssetManagementConfig,setAssetVlanConfig,updateAssetVlanDefinition,removeAssetVlanDefinition,setAssetRoutingConfig,setAssetIpHelperConfig,removeAsset,setAssetField,getAssetInterfaceMac,listAssetNetworkInterfaces,setAssetClientWifi,setAssetInterfaceIpv4,setAssetPrinterConsumables,updateAsset,
+ return {listWarrantyTypes:()=>clone(s.warrantyTypes),createWarrantyType:name=>changeWarrantyType(null,name,"create"),renameWarrantyType:(id,name)=>changeWarrantyType(id,name,"rename"),removeWarrantyType:id=>changeWarrantyType(id,null,"remove"),setAssetWarranty,getVpnEpoch:id=>vpnEpochs.get(id)??0,getVpnPortEpoch:(id,port)=>vpnPortEpochs.get(portEpochKey(id,port))??0,getVpnAccountEpoch:(id,user)=>vpnAccountEpochs.get(accountKey(id,user))??0,createPlace,moveAssetToPlace,listPlaces:()=>clone(s.places),getPlace:id=>clone(s.places.find(p=>p.id===id)||null),createProfile,duplicateProfile,renameProfile,setProfileProcessorInventory,setProfileNetCam,inspectStorageLayout,applyStorageLayout,createAssetRaid,listAssetRaids,listVolumeReaders,setVolumeReader,listVolumeFiles,writeVolumeFile,removeAssetRaid,advanceRaidRebuild,addRaidSpare,detachPhysicalDisk,attachPhysicalDisk,listDetachedDisks:()=>clone(s.detachedDisks),addAssetComponent,updateAssetComponent,removeAssetComponent,addAssetProcessor,updateAssetProcessor,removeAssetProcessor,setProfileNetworkCapability,setProfilePoe,addField,editField,removeField,moveField,addPortGroup,removePortGroup,addExtension,removeExtension,createWallOutlet,createPanel,movePanelToPlace,removePanel,createCable,connectNewCable,connectCableEnd,disconnectCableEnd,updateCableConnectors,deleteCable,listCablePoints,explorePhysicalPath,createAsset,createBoxComposite,setBoxMode,setBoxLanConfig,setBoxDhcpState,setBoxWanConfig,setBoxPatRules,getBoxWanEffective:id=>{const a=getA(id);return a?.boxConfig?effectiveBoxWan(a.boxConfig):null;},getBoxWanRuntime:id=>{const a=getA(id);if(!a?.boxConfig)return null;const config=effectiveBoxWan(a.boxConfig);return {mode:a.boxConfig.mode,owner:a.boxConfig.mode==="bridge"?"lan1-client":"box",boxOwnsAddress:a.boxConfig.mode!=="bridge",config};},setBoxWifiConfig,setAssetWifiConfig,setAssetRouterConfig,setAssetDhcpServerConfig,setAssetDnsServerConfig,setAssetManagementConfig,setAssetVlanConfig,updateAssetVlanDefinition,removeAssetVlanDefinition,setAssetRoutingConfig,setAssetIpHelperConfig,removeAsset,setAssetField,getAssetInterfaceMac,listAssetNetworkInterfaces,setAssetClientWifi,setAssetInterfaceIpv4,setAssetPrinterConsumables,updateAsset,
  usesExplicitInternet:()=>s.explicitInternet===true,getInternet,addInternetPort,removeInternetPort,internetReservedAddresses,setAssetCellular,syncBoxWanLease,listWallOutlets:()=>clone(s.wallOutlets),listPanels:()=>clone(s.panels),getPanel:id=>clone(s.panels.find(p=>p.id===id)||null),listCables:()=>clone(s.cables.filter(c=>!c.internalBoxId)),getCable:id=>clone(s.cables.find(x=>x.id===id&&!x.internalBoxId)||null),cableConnectors:()=>[...cableConnectors],listProfiles:()=>clone(s.profiles),listAssets:()=>clone(s.assets),getProfile:id=>clone(getP(id)||null),getAsset:id=>clone(getA(id)||null),exportState:()=>clone(s)};
 }
 

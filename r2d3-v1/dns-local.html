@@ -10,4 +10,5 @@
 <section><h2>Modifier la zone DNS</h2><label>Enregistrement<select id="record"><option value="atelier.test">atelier.test (A)</option><option value="www.atelier.test">www.atelier.test (CNAME)</option><option value="fichiers.atelier.test">fichiers.atelier.test (A)</option></select></label><label>Nouvelle valeur<input id="value" spellcheck="false"></label><button id="save">Enregistrer</button><button id="remove" class="secondary">Supprimer l'enregistrement</button><p class="small">Une seule valeur par nom pour cette première version. Les noms CNAME pointent vers un nom de la zone.</p></section></div>
 <section><h2>Zone actuellement configurée</h2><table><thead><tr><th>Nom</th><th>Type</th><th>Valeur</th></tr></thead><tbody id="records"></tbody></table></section>
 <p id="status" role="status"></p><p class="small">Périmètre V1 : pas de cache, TTL, serveur DNS public, requêtes récursives Internet ni trames DNS. Le DNS distribué par DHCP est pris en compte.</p>
-</main><script type="module" src="./dns-local.js"></script><script type="module" src="../shared-ui/v1/button-feedback.js"></script></body></html>
+</main><script type="importmap">{"imports":{"./r2d3-core.js":"./r2d3-core.js?v=v26-convergence"}}</script>
+<script type="module" src="./dns-local.js"></script><script type="module" src="../shared-ui/v1/button-feedback.js"></script></body></html>

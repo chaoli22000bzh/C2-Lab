@@ -43,6 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <p>DHCP : sans serveur accessible, le moteur R2D3 fournit une adresse APIPA en 169.254.x.x/16, sans passerelle ni DNS. Aucun bail DHCP n’est inventé.</p></section>
 <section><h2>État du registre</h2><div id="summary" class="summary"></div><button id="restore" class="secondary" type="button">Tester export / restauration</button><p id="message" role="status"></p></section>
 </main>
+<script type="importmap">{"imports":{"./asset-profiles.js":"./asset-profiles.js?v=v26-convergence","./asset-profiles.js?printer-v1=1":"./asset-profiles.js?v=v26-convergence","./vpn-site-config-v1.js":"./vpn-site-config-v1.js?v=v26-convergence","./r2d3-core.js":"./r2d3-core.js?v=v26-convergence","./r2d3-core.js?v=1.3.0":"./r2d3-core.js?v=v26-convergence"}}</script>
 <script type="module">
 import {createAssetRegistry,restoreAssetRegistry,installMonochromePrinterProfile} from "./asset-profiles.js?printer-v1=1";
 import {requestAssetInterfaceDhcp} from "https://chaoli22000bzh.github.io/R2D3/src/network-client-dhcp-v1.js?printer-apipa=1";
