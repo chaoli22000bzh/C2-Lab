@@ -1,0 +1,28 @@
+name: Recette AUD-020 Lab groupée temporaire
+on:
+  push:
+    branches: [recette/v25-aud020-lab]
+    paths:
+      - '.github/workflows/recette-v25-aud020-temp.yml'
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: C2-Lab
+      - uses: actions/checkout@v4
+        with:
+          repository: chaoli22000bzh/R2D3
+          ref: c99815929d457bc576102054042af54754db1679
+          path: r2d3-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node groupé Lab
+        working-directory: C2-Lab
+        env:
+          R2D3_SOURCE_ROOT: ${{ github.workspace }}/r2d3-source
+        run: node --experimental-default-type=module --test tests/*.test.mjs r2d3-v1/*.test.mjs vpn-app-v1/scenario.test.mjs identity-access-v1/tests/*.test.mjs identity-access-v1/tests/integration-real.mjs
