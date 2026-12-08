@@ -1,10 +1,30 @@
-name: MAC OUI - Node groupé C2-Lab
+name: Recette Node groupée C2-Lab
 on:
   push:
-    branches: [feat/mac-oui-convergence]
+    branches: [main]
     paths:
+      - 'r2d3-v1/**'
+      - 'tests/**'
+      - 'shared-ui/**'
+      - 'vpn-app-v1/**'
+      - 'identity-access-v1/**'
+      - '.github/workflows/mac-oui-node.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'r2d3-v1/**'
+      - 'tests/**'
+      - 'shared-ui/**'
+      - 'vpn-app-v1/**'
+      - 'identity-access-v1/**'
       - '.github/workflows/mac-oui-node.yml'
   workflow_dispatch:
+    inputs:
+      r2d3_ref:
+        description: Révision R2D3 de référence (SHA recommandé)
+        default: main
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -17,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: chaoli22000bzh/R2D3
-          ref: 3dc27e1b96a86a10b7cf98869ee99bcccba39ac1
+          ref: ${{ inputs.r2d3_ref || 'main' }}
           path: r2d3-source
       - uses: actions/setup-node@v4
         with:

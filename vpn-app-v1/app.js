@@ -1,4 +1,4 @@
-import {createLab} from "./scenario.js?v=1.1.0";
+import {createLab} from "./scenario.js?v=1.1.1";
 import {mountRemoteVpnClient} from "../r2d3-v1/router-vpn-client-ui-v1.js?v=vpn-ip-1.0.0";
 const $=id=>document.getElementById(id);
 let lab,vpn,cut=false;

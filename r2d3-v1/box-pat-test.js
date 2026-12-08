@@ -1,6 +1,6 @@
 import {createAssetRegistry} from "./asset-profiles.js?box-pat=c47f0dc";
-import {createEngine} from "https://chaoli22000bzh.github.io/R2D3/src/r2d3-core.js";
-import {addBoxPatRule,setBoxPatRuleEnabled,observeBoxInboundPat} from "https://chaoli22000bzh.github.io/R2D3/src/box-pat-v1.js?lot=6a249f3";
+import {createEngine} from "./r2d3-core.js";
+import {addBoxPatRule,setBoxPatRuleEnabled,observeBoxInboundPat} from "./box-pat-v1.js";
 const output=document.getElementById("out");
 const must=r=>{if(!r?.success)throw Error(r?.message||r?.code||"Opération refusée");return r;};
 function fixture(){
@@ -20,7 +20,7 @@ function fixture(){
   links:[]});
  const added=must(addBoxPatRule(registry,box.asset.id,{protocol:"tcp",externalPort:8080,
   internalAddress:"192.168.1.110",internalPort:80,enabled:true}));
- const request={externalAddress:"90.14.20.22",wanAddress:"90.14.10.20",
+ const request={externalAddress:"90.14.20.22",wanAddress:registry.getBoxWanEffective(box.asset.id).address,
   protocol:"tcp",port:8080,service:"http",targetId:server.id,
   targetAddress:"192.168.1.110",targetGateway:"192.168.1.1"};
  return {registry,box,server,cable,core,rule:added.rule,request,
@@ -47,7 +47,7 @@ function render(mode){
    wrongport:"pat_rule_missing",offline:"service_offline",cable:"link_down"}[mode];
   const passed=result.code===expected&&result.success===(mode==="normal");
   lines.push(passed?"TEST CONFORME":"TEST NON CONFORME",title,"");
-  lines.push("Demande : 90.14.20.22 → 90.14.10.20:"+(mode==="wrongport"?"8081":"8080"));
+  lines.push("Demande : "+f.request.externalAddress+" → "+f.request.wanAddress+":"+(mode==="wrongport"?"8081":"8080"));
   lines.push("Règle : TCP 8080 → 192.168.1.110:80");
   lines.push("Serveur du parc : SRV-WEB, LAN 1, passerelle 192.168.1.1");
   if(result.success){
