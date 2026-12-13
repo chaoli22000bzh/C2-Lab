@@ -101,3 +101,25 @@ test('Client SMB MFC sans session Windows : dépôt et refus atomiques',()=>{
  ok(cmd(engine,'share.setPermission',{shareId:'share-1',principalId:'group-2',level:'read'}));const denied=engine.exportState();err(deposit({name:'scan002.pdf'}),'share_insufficient_permission');assert.deepEqual(engine.exportState(),denied);
  ok(cmd(engine,'share.setPermission',{shareId:'share-1',principalId:'group-2',level:'write'}));const server=engine.command({type:'session.open',params:{machineId:'asset-files',accountId:'account-1'}});ok(server);ok(cmd(engine,'ntfs.setPermission',{folderId:'folder-2',principalId:'group-2',level:'read'},server.data.session.id));err(deposit({name:'scan002.pdf'}),'ntfs_insufficient_permission');
 });
+
+test('S02 : ACL initiale de la racine réservée à son créateur autorisé',()=>{
+ const {engine,host}=start();
+ const admin=engine.command({type:'session.open',params:{machineId:'asset-files',accountId:'account-1'}});ok(admin);
+ const sid=admin.data.session.id;
+ const created=cmd(engine,'folder.create',{machineId:'asset-files',parentId:null,name:'Racine-S02'},sid);ok(created);
+ const root=created.data.folder;
+ assert.deepEqual(root.acl,[{principalId:'account-1',level:'admin',inheritable:true}]);
+ ok(cmd(engine,'ntfs.setPermission',{folderId:root.id,principalId:'group-2',level:'write',inheritable:true},sid));
+ const ordinary=engine.command({type:'session.open',params:{machineId:'asset-files',accountId:'account-2'}});ok(ordinary);
+ const other=ordinary.data.session.id;
+ const beforeRoot=engine.exportState();
+ const forbidden=cmd(engine,'folder.create',{machineId:'asset-files',parentId:null,name:'Racine-refusee'},other);
+ assert.equal(forbidden.success,false);assert.deepEqual(engine.exportState(),beforeRoot);
+ const child=cmd(engine,'folder.create',{machineId:'asset-files',parentId:root.id,name:'Enfant'},other);ok(child);
+ assert.deepEqual(child.data.folder.acl,[]);
+ const before=engine.exportState();
+ err(cmd(engine,'ntfs.setPermission',{folderId:child.data.folder.id,principalId:'account-2',level:'admin'},other),'ntfs_insufficient_permission');
+ assert.deepEqual(engine.exportState(),before);
+ const restored=restoreIdentityAccessEngine({scenario,savedState:before,host});
+ assert.deepEqual(restored.exportState(),before);
+});
